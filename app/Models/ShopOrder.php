@@ -20,11 +20,19 @@ class ShopOrder extends Model
         'status',
         'courier',
         'tracking_number',
+        'commission_rate',
+        'commission_amount',
+        'seller_earnings',
+        'commission_settled_at',
     ];
 
     protected $casts = [
         'subtotal' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
+        'commission_rate' => 'float',
+        'commission_amount' => 'integer',
+        'seller_earnings' => 'integer',
+        'commission_settled_at' => 'datetime',
     ];
 
     /*
@@ -65,6 +73,14 @@ class ShopOrder extends Model
     {
         return $this->hasMany(
             OrderItem::class,
+            'shop_order_id'
+        );
+    }
+
+    public function complaints()
+    {
+        return $this->hasMany(
+            OrderComplaint::class,
             'shop_order_id'
         );
     }

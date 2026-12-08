@@ -25,6 +25,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'email',
         'password',
+        'is_blocked',
+        'blocked_at',
     ];
 
     /*
@@ -57,6 +59,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_otp_expires_at' => 'datetime',
             'email_otp_sent_at' => 'datetime',
             'email_otp_attempts' => 'integer',
+            'is_blocked' => 'boolean',
+            'blocked_at' => 'datetime',
         ];
     }
 
@@ -199,5 +203,13 @@ class User extends Authenticatable implements MustVerifyEmail
         )
             ->orderByDesc('is_primary')
             ->latest();
+    }
+
+    public function complaints()
+    {
+        return $this->hasMany(
+            OrderComplaint::class,
+            'user_id'
+        );
     }
 }

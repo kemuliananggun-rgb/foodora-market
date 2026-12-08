@@ -1,229 +1,67 @@
-<x-app-layout>
-
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-
-        <a href="{{ route('admin.orders.index') }}"
-           class="inline-flex text-sm font-bold text-navy-600 hover:underline">
-
-            ← Kembali ke Pesanan
-
-        </a>
-
-        <section class="bg-gradient-to-br from-navy-950 to-navy-700 text-white rounded-[28px] p-8">
-
-            <p class="text-xs font-bold uppercase tracking-widest text-navy-200">
-                Detail Transaksi
-            </p>
-
-            <h1 class="text-3xl font-extrabold mt-3">
-                {{ $order->invoice_number }}
-            </h1>
-
-            <p class="text-sm text-navy-200 mt-3">
-                {{ $order->created_at?->format('d M Y, H:i') }}
-            </p>
-
-        </section>
-
-        <div class="grid md:grid-cols-2 gap-5">
-
-            <div class="foodora-card p-6 space-y-4">
-
-                <h2 class="font-extrabold text-lg">
-                    Informasi Pelanggan
-                </h2>
-
-                <p class="text-sm">
-                    <strong>Nama:</strong>
-                    {{ $order->user?->name ?? '-' }}
-                </p>
-
-                <p class="text-sm">
-                    <strong>Penerima:</strong>
-                    {{ $order->recipient_name }}
-                </p>
-
-                <p class="text-sm">
-                    <strong>Nomor HP:</strong>
-                    {{ $order->recipient_phone }}
-                </p>
-
-                <div class="text-sm leading-relaxed">
-
-                    <strong>Alamat Pengiriman:</strong>
-
-                    <p class="text-slate-500 mt-2">
-
-                        {{ $order->shipping_address }},
-                        {{ $order->shipping_village }},
-                        {{ $order->shipping_district }},
-                        {{ $order->shipping_city }},
-                        {{ $order->shipping_province }},
-                        {{ $order->shipping_postal_code }}
-
-                    </p>
-
-                </div>
-
+<x-app-layout title="Detail Transaksi — Admin Foodora Market">
+    <div class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-xl font-extrabold text-[#0B1930]">Detail Transaksi #{{ $order->invoice_number }}</h1>
+                <p class="text-xs text-[#57534E] mt-0.5">{{ $order->created_at?->format('d M Y, H:i') }} WIB</p>
             </div>
-
-            <div class="foodora-card p-6 space-y-4">
-
-                <h2 class="font-extrabold text-lg">
-                    Informasi Pembayaran
-                </h2>
-
-                <div class="flex justify-between text-sm">
-
-                    <span>Subtotal</span>
-
-                    <strong>
-                        Rp{{ number_format($order->total_price, 0, ',', '.') }}
-                    </strong>
-
-                </div>
-
-                <div class="flex justify-between text-sm">
-
-                    <span>Ongkos Kirim</span>
-
-                    <strong>
-                        Rp{{ number_format($order->shipping_cost, 0, ',', '.') }}
-                    </strong>
-
-                </div>
-
-                <div class="flex justify-between text-sm">
-
-                    <span>Metode</span>
-
-                    <strong class="uppercase">
-                        {{ $order->payment_channel ?? $order->payment_method }}
-                    </strong>
-
-                </div>
-
-                <div class="flex justify-between text-sm">
-
-                    <span>Status Pembayaran</span>
-
-                    <strong class="{{ $order->payment_status === 'paid' ? 'text-emerald-700' : 'text-amber-700' }}">
-
-                        {{ $order->payment_status === 'paid'
-                            ? 'Lunas'
-                            : $order->payment_status }}
-
-                    </strong>
-
-                </div>
-
-                <div class="border-t border-slate-200 pt-4 flex justify-between items-center">
-
-                    <span class="font-bold">Total</span>
-
-                    <strong class="text-xl">
-
-                        Rp{{ number_format($order->grand_total, 0, ',', '.') }}
-
-                    </strong>
-
-                </div>
-
-            </div>
-
+            <x-admin.button :href="route('admin.orders.index')" variant="secondary" size="sm">
+                Kembali ke Pesanan
+            </x-admin.button>
         </div>
 
-        @foreach ($order->shopOrders as $shopOrder)
-
-            <section class="foodora-card p-6 space-y-5">
-
-                <div class="flex flex-wrap justify-between items-center gap-3">
-
-                    <div>
-
-                        <h2 class="font-extrabold text-lg">
-                            {{ $shopOrder->shop?->name ?? 'Toko Seller' }}
-                        </h2>
-
-                        <p class="text-xs text-slate-500 mt-2">
-                            {{ $shopOrder->sub_invoice ?? '-' }}
-                        </p>
-
-                    </div>
-
-                    <span class="bg-navy-50 text-navy-800 px-4 py-2 rounded-xl text-xs font-bold">
-
-                        {{ match ($shopOrder->status) {
-                            'pending' => 'Menunggu Pembayaran',
-                            'processing' => 'Sedang Dikemas',
-                            'shipped' => 'Sedang Dikirim',
-                            'completed' => 'Selesai',
-                            'cancelled' => 'Dibatalkan',
-                            default => $shopOrder->status
-                        } }}
-
-                    </span>
-
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <x-admin.card class="space-y-3 text-xs">
+                <h2 class="text-sm font-extrabold text-[#0B1930] pb-2 border-b border-[#E7E5E4]">Informasi Pelanggan</h2>
+                <div class="flex justify-between"><span class="text-[#57534E]">Akun</span><strong>{{ $order->user?->name ?? '-' }}</strong></div>
+                <div class="flex justify-between"><span class="text-[#57534E]">Penerima</span><strong>{{ $order->recipient_name }}</strong></div>
+                <div class="flex justify-between"><span class="text-[#57534E]">Telepon</span><strong>{{ $order->recipient_phone }}</strong></div>
+                <div class="pt-2 border-t border-[#E7E5E4]">
+                    <span class="text-[#57534E] block mb-1">Alamat Pengiriman</span>
+                    <p class="text-[#1F2937] leading-relaxed">
+                        {{ $order->shipping_address }}, {{ $order->shipping_village }}, {{ $order->shipping_district }}, {{ $order->shipping_city }}, {{ $order->shipping_province }} {{ $order->shipping_postal_code }}
+                    </p>
                 </div>
+            </x-admin.card>
 
-                @foreach ($shopOrder->items as $item)
+            <x-admin.card class="space-y-3 text-xs">
+                <h2 class="text-sm font-extrabold text-[#0B1930] pb-2 border-b border-[#E7E5E4]">Informasi Pembayaran</h2>
+                <div class="flex justify-between"><span class="text-[#57534E]">Subtotal</span><strong>Rp{{ number_format($order->total_price, 0, ',', '.') }}</strong></div>
+                <div class="flex justify-between"><span class="text-[#57534E]">Ongkos Kirim</span><strong>Rp{{ number_format($order->shipping_cost, 0, ',', '.') }}</strong></div>
+                @if (($order->service_fee ?? 0) > 0)
+                    <div class="flex justify-between"><span class="text-[#57534E]">Biaya Layanan</span><strong>Rp{{ number_format($order->service_fee, 0, ',', '.') }}</strong></div>
+                @endif
+                @if (($order->discount_amount ?? 0) > 0)
+                    <div class="flex justify-between text-[#166534]"><span>Diskon Voucher</span><strong>-Rp{{ number_format($order->discount_amount, 0, ',', '.') }}</strong></div>
+                @endif
+                <div class="flex justify-between"><span class="text-[#57534E]">Metode</span><strong class="uppercase">{{ $order->payment_channel ?? $order->payment_method }}</strong></div>
+                <div class="flex justify-between items-center pt-2 border-t border-[#E7E5E4]">
+                    <span class="font-bold text-[#1F2937]">Total</span>
+                    <span class="text-base font-extrabold text-[#0B1930]">Rp{{ number_format($order->grand_total, 0, ',', '.') }}</span>
+                </div>
+            </x-admin.card>
+        </div>
 
-                    <div class="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
-
-                        <div>
-
-                            <p class="font-bold text-sm">
-                                {{ $item->product_name ?? $item->product?->name ?? 'Produk' }}
-                            </p>
-
-                            <p class="text-xs text-slate-500 mt-1">
-                                {{ $item->variant_label }}
-                                · {{ $item->quantity }} item
-                            </p>
-
+        <x-admin.card :padded="false" class="overflow-hidden">
+            <div class="p-4 border-b border-[#E7E5E4]">
+                <h2 class="text-sm font-extrabold text-[#0B1930]">Rincian Paket per Toko</h2>
+            </div>
+            <div class="divide-y divide-[#E7E5E4]">
+                @foreach ($order->shopOrders as $shopOrder)
+                    <div class="p-4 space-y-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-[#0B1930]">{{ $shopOrder->shop?->name ?? 'Toko' }} ({{ $shopOrder->sub_invoice }})</span>
+                            <x-ui.status-tag tone="neutral">{{ $shopOrder->status }}</x-ui.status-tag>
                         </div>
-
-                        <p class="font-extrabold text-sm">
-
-                            Rp{{ number_format(
-                                $item->subtotal ?? ($item->price * $item->quantity),
-                                0, ',', '.'
-                            ) }}
-
-                        </p>
-
+                        @foreach ($shopOrder->items as $item)
+                            <div class="flex justify-between">
+                                <span>{{ $item->product_name }} x{{ $item->quantity }}</span>
+                                <span class="font-bold">Rp{{ number_format($item->subtotal, 0, ',', '.') }}</span>
+                            </div>
+                        @endforeach
                     </div>
-
                 @endforeach
-
-                <div class="bg-navy-50 rounded-2xl p-4 grid sm:grid-cols-2 gap-3 text-sm">
-
-                    <div>
-
-                        <p class="text-xs text-slate-500">Kurir</p>
-
-                        <p class="font-bold mt-1">
-                            {{ $shopOrder->courier ?? 'Belum tersedia' }}
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <p class="text-xs text-slate-500">Nomor Resi</p>
-
-                        <p class="font-bold mt-1">
-                            {{ $shopOrder->tracking_number ?? 'Belum tersedia' }}
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-        @endforeach
-
+            </div>
+        </x-admin.card>
     </div>
-
 </x-app-layout>

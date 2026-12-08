@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class EmailVerificationNotificationController extends Controller
 {
@@ -58,11 +59,18 @@ class EmailVerificationNotificationController extends Controller
 
         } catch (\Throwable $exception) {
 
-            report($exception);
+            Log::error('Pengiriman ulang email OTP gagal.', [
+                'user_id' => $user->id,
+                'mailer' => config('mail.default'),
+                'smtp_host' => config('mail.mailers.smtp.host'),
+                'smtp_port' => config('mail.mailers.smtp.port'),
+                'exception_class' => get_class($exception),
+                'exception_code' => $exception->getCode(),
+            ]);
 
             return back()->with(
                 'error',
-                'Kode OTP gagal dikirim. Silakan coba kembali beberapa saat lagi.'
+                'Email OTP gagal dikirim melalui SMTP Gmail. Periksa MAIL_HOST, MAIL_PORT, MAIL_ENCRYPTION, MAIL_USERNAME, dan Gmail App Password di MAIL_PASSWORD, lalu coba lagi.'
             );
         }
     }

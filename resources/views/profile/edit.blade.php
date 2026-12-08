@@ -4,46 +4,39 @@
 
     <style>
         .foodora-profile {
-            --profile-navy: #0b1930;
-            --profile-blue: #1e3a5f;
-            --profile-light: #edf2fa;
-            --profile-border: #dbe3ee;
-            background: #f5f7fb;
+            --profile-navy: #0B1930;
+            --profile-blue: #34547C;
+            --profile-light: #EAF0F8;
+            --profile-border: #E7E5E4;
+            background: #F5F7FA;
             min-height: 100vh;
         }
 
         .foodora-profile .profile-header {
-            background: linear-gradient(
-                120deg,
-                #0b1930 0%,
-                #142641 55%,
-                #203c60 100%
-            );
-            box-shadow: 0 12px 30px rgba(11, 25, 48, 0.13);
+            background: #0B1930;
         }
 
         .foodora-profile .profile-avatar {
-            background: linear-gradient(145deg, #345781, #172b49);
+            background: #34547C;
             border: 1px solid rgba(255, 255, 255, 0.25);
         }
 
         .foodora-profile .profile-card {
-            background: #ffffff;
-            border: 1px solid #e1e7ef;
-            border-radius: 24px;
-            box-shadow: 0 4px 16px rgba(11, 25, 48, 0.035);
+            background: #FFFFFF;
+            border: 1px solid #E7E5E4;
+            border-radius: 12px;
         }
 
         .foodora-profile .profile-input {
             display: block;
             width: 100%;
-            min-height: 44px;
-            padding: 11px 13px;
-            border: 1px solid #d5deeb;
-            border-radius: 12px;
-            background-color: #ffffff;
-            color: #0b1930;
-            font-size: 13px;
+            min-height: 42px;
+            padding: 8px 12px;
+            border: 1px solid #A8A29E;
+            border-radius: 10px;
+            background-color: #FFFFFF;
+            color: #1F2937;
+            font-size: 14px;
             line-height: 1.5;
             transition: all 0.2s ease;
             box-sizing: border-box;
@@ -51,19 +44,19 @@
 
         .foodora-profile .profile-input:focus {
             outline: none;
-            border-color: #345781;
-            box-shadow: 0 0 0 3px rgba(52, 87, 129, 0.12);
+            border-color: #0B1930;
+            box-shadow: 0 0 0 3px rgba(52, 84, 124, 0.14);
         }
 
         .foodora-profile .profile-input:disabled {
-            background-color: #eef2f7;
-            border-color: #e1e7ef;
-            color: #8290a3;
+            background-color: #F5F7FA;
+            border-color: #E7E5E4;
+            color: #57534E;
             cursor: not-allowed;
         }
 
         .foodora-profile .profile-input::placeholder {
-            color: #94a3b8;
+            color: #57534E;
         }
 
         .foodora-profile select.profile-input {
@@ -72,47 +65,44 @@
 
         .foodora-profile .profile-label {
             display: block;
-            color: #334761;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.025em;
-            text-transform: uppercase;
-            margin-bottom: 7px;
+            color: #1F2937;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
         }
 
         .foodora-profile .profile-button {
-            background-color: #0b1930;
-            color: #ffffff;
-            border: 1px solid #0b1930;
-            border-radius: 12px;
-            padding: 12px 20px;
-            font-size: 12px;
-            font-weight: 700;
+            background-color: #0B1930;
+            color: #FFFFFF;
+            border: 1px solid #0B1930;
+            border-radius: 10px;
+            min-height: 42px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
             cursor: pointer;
             transition: all 0.2s ease;
         }
 
         .foodora-profile .profile-button:hover {
-            background-color: #203c60;
-            border-color: #203c60;
-            box-shadow: 0 5px 15px rgba(11, 25, 48, 0.12);
+            background-color: #34547C;
+            border-color: #34547C;
         }
 
         .foodora-profile .profile-button-outline {
-            background-color: #edf2fa;
-            color: #172b49;
-            border: 1px solid #d5deeb;
+            background-color: #FFFFFF;
+            color: #0B1930;
+            border: 1.5px solid #0B1930;
             border-radius: 10px;
             padding: 8px 12px;
-            font-size: 11px;
-            font-weight: 700;
+            font-size: 12px;
+            font-weight: 600;
             cursor: pointer;
             transition: all 0.2s ease;
         }
 
         .foodora-profile .profile-button-outline:hover {
-            background-color: #dce7f5;
-            border-color: #a5b8d0;
+            background-color: #EAF0F8;
         }
 
         .foodora-profile .profile-checkbox {
@@ -162,11 +152,11 @@
         }
     </style>
 
-    <div class="foodora-profile py-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <div class="foodora-profile py-6">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-6">
 
             <!-- HEADER PROFIL -->
-            <div class="profile-header relative overflow-hidden rounded-3xl text-white p-6 md:p-8">
+            <div class="profile-header relative overflow-hidden rounded-[12px] text-white p-5 md:p-6">
 
                 <div class="absolute -right-12 -top-20 w-72 h-72 rounded-full border border-white/10 pointer-events-none"></div>
 
@@ -233,37 +223,17 @@
 
             <!-- NOTIFIKASI -->
             @if (session('status') === 'password-updated')
-
-                <div class="p-4 bg-blue-50 border border-blue-200 text-blue-900 rounded-2xl text-sm font-bold">
-                    ✓ Kata sandi akunmu berhasil diperbarui!
-                </div>
-
+                <x-ui.alert type="success" message="Kata sandi akunmu berhasil diperbarui." />
             @elseif (session('status') === 'address-added')
-
-                <div class="p-4 bg-blue-50 border border-blue-200 text-blue-900 rounded-2xl text-sm font-bold">
-                    ✓ Alamat & titik pin lokasi baru berhasil disimpan ke Buku Alamat!
-                </div>
-
+                <x-ui.alert type="success" message="Alamat dan titik pin lokasi baru berhasil disimpan ke Buku Alamat." />
             @elseif (session('status') === 'address-primary-updated')
-
-                <div class="p-4 bg-blue-50 border border-blue-200 text-blue-900 rounded-2xl text-sm font-bold">
-                    ✓ Alamat utama pengiriman berhasil diperbarui!
-                </div>
-
+                <x-ui.alert type="success" message="Alamat utama pengiriman berhasil diperbarui." />
             @elseif (session('status') === 'address-deleted')
-
-                <div class="p-4 bg-slate-100 border border-slate-200 text-slate-700 rounded-2xl text-sm font-bold">
-                    Alamat berhasil dihapus.
-                </div>
-
+                <x-ui.alert type="info" message="Alamat berhasil dihapus." />
             @endif
 
             @if ($errors->any())
-
-                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-sm font-semibold">
-                    ⚠ {{ $errors->first() }}
-                </div>
-
+                <x-ui.alert type="error" :message="$errors->first()" />
             @endif
 
             <!-- KONTEN UTAMA -->
@@ -307,9 +277,7 @@
 
                             </div>
 
-                            <span class="px-2.5 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-lg">
-                                🔒 Terkunci
-                            </span>
+                            <x-ui.status-tag tone="neutral">Terkunci</x-ui.status-tag>
 
                         </div>
 
@@ -566,13 +534,14 @@
 
                                             @if ($addr->latitude && $addr->longitude)
 
-                                                <div class="text-[11px] text-blue-900 font-semibold">
-
-                                                    📌 Pin Peta Terpasang
-
+                                                <div class="inline-flex items-center gap-1.5 text-[11px] text-[#34547C] font-semibold">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z"/>
+                                                        <circle cx="12" cy="10" r="2.5"/>
+                                                    </svg>
+                                                    Pin Peta Terpasang
                                                     ({{ number_format($addr->latitude, 4) }},
                                                     {{ number_format($addr->longitude, 4) }})
-
                                                 </div>
 
                                             @endif
@@ -721,10 +690,10 @@
                                         <select name="label"
                                                 class="profile-input">
 
-                                            <option value="Rumah">🏠 Rumah</option>
-                                            <option value="Kantor">🏢 Kantor</option>
-                                            <option value="Kos / Kontrakan">🛏️ Kos / Kontrakan</option>
-                                            <option value="Lainnya">📍 Lainnya</option>
+                                            <option value="Rumah">Rumah</option>
+                                            <option value="Kantor">Kantor</option>
+                                            <option value="Kos / Kontrakan">Kos / Kontrakan</option>
+                                            <option value="Lainnya">Lainnya</option>
 
                                         </select>
 
@@ -881,7 +850,7 @@
                                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
 
                                         <span id="poi-count-text">
-                                            🛒 Memuat patokan sekitar...
+                                            Memuat patokan sekitar...
                                         </span>
 
                                         <span id="profile-coord-text"
@@ -1189,7 +1158,7 @@
                     document.getElementById('poi-count-text');
 
                 poiStatusEl.textContent =
-                    '🛒 Memuat titik Alfamart, Alfamidi, Indomaret, Swalayan, Pegadaian...';
+                    'Memuat patokan sekitar...';
 
                 const query = `[out:json][timeout:12];(
 
@@ -1258,57 +1227,11 @@
                                     (el.tags?.amenity || '')
                                 ).toLowerCase();
 
-                                let emoji = '🏪';
+                                let emoji = '';
 
-                                let borderColor = '#345781';
+                                let borderColor = '#34547C';
 
-                                let textColor = '#0b1930';
-
-                                if (
-                                    /pegadaian|bank|bri|bni|bca|mandiri/.test(combined)
-                                ) {
-
-                                    emoji = '🏦';
-
-                                    borderColor = '#64748b';
-
-                                    textColor = '#334155';
-
-                                } else if (
-                                    /alfamart|alfamidi|indomaret|ido|swalayan|supermarket|convenience/.test(combined)
-                                ) {
-
-                                    emoji = '🛒';
-
-                                    borderColor = '#345781';
-
-                                    textColor = '#1e3a5f';
-
-                                } else if (
-                                    /masjid|musholla|gereja|worship/.test(combined)
-                                ) {
-
-                                    emoji = '🕌';
-
-                                } else if (
-                                    /sekolah|sd|smp|sma|univ|school/.test(combined)
-                                ) {
-
-                                    emoji = '🏫';
-
-                                } else if (
-                                    /spbu|pertamina|fuel/.test(combined)
-                                ) {
-
-                                    emoji = '⛽';
-
-                                } else if (
-                                    /apotek|rs|klinik|hospital|pharmacy/.test(combined)
-                                ) {
-
-                                    emoji = '🏥';
-
-                                }
+                                let textColor = '#0B1930';
 
                                 const safeName = escapeHtml(rawName);
 
@@ -1341,7 +1264,7 @@
                                     { icon: poiIcon }
                                 )
                                     .bindPopup(
-                                        `<strong>${emoji} ${safeName}</strong>`
+                                        `<strong>${safeName}</strong>`
                                     )
                                     .on('click', () =>
                                         syncPos(
@@ -1357,9 +1280,9 @@
 
                             poiStatusEl.textContent = count > 0
 
-                                ? `🛒 ${count} patokan sekitar ditampilkan`
+                                ? `${count} patokan sekitar ditampilkan`
 
-                                : '🛒 Geser pin navy ke gang/rumah tujuan';
+                                : 'Geser pin navy ke gang/rumah tujuan';
 
                             return;
 
@@ -1374,7 +1297,7 @@
                 }
 
                 poiStatusEl.textContent =
-                    '🛒 Geser pin navy ke gang/rumah tujuan';
+                    'Geser pin navy ke gang/rumah tujuan';
 
             }
 

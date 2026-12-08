@@ -323,7 +323,7 @@
 
                             <button
                                 type="submit"
-                                class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+                                class="px-5 py-2.5 bg-[#0B1930] hover:bg-[#162848] text-white text-xs font-bold rounded-xl transition">
 
                                 🚚 Antar Barang & Input Resi
 

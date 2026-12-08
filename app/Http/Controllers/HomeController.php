@@ -4,151 +4,80 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\Shop;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    private const FOOD_CATEGORIES = [
-        'makanan-manis',
-        'makanan-asin',
-        'makanan-pedas',
-        'makanan-berat',
-        'camilan-snack',
-        'minuman',
-        'roti-pastry',
-        'frozen-food',
-        'makanan-sehat',
-    ];
-
-    /*
-    |--------------------------------------------------------------------------
-    | Halaman Utama Foodora Market
-    |--------------------------------------------------------------------------
-    */
-
     public function index(Request $request): View
     {
-        $categories = Category::whereIn(
-            'slug',
-            self::FOOD_CATEGORIES
-        )
+        $categories = Category::query()
             ->withCount([
                 'products' => function ($query) {
                     $query->where('is_active', true)
                         ->whereHas('shop', function ($shopQuery) {
-                            $shopQuery->where('status', 'active');
+                            $shopQuery->where('status', 'active')
+                                ->whereNull('suspended_at');
                         });
                 },
             ])
-            ->get()
-            ->sortBy(function ($category) {
-                return array_search(
-                    $category->slug,
-                    self::FOOD_CATEGORIES,
-                    true
-                );
-            })
-            ->values();
+            ->orderBy('id')
+            ->get();
 
         $query = Product::with([
             'shop',
             'category',
             'variants',
-            'reviews',
             'additionalImages',
         ])
+            ->withCatalogMetrics()
             ->where('is_active', true)
             ->whereHas('shop', function ($shopQuery) {
-                $shopQuery->where('status', 'active');
-            })
-            ->whereHas('category', function ($categoryQuery) {
-                $categoryQuery->whereIn(
-                    'slug',
-                    self::FOOD_CATEGORIES
-                );
+                $shopQuery->where('status', 'active')
+                    ->whereNull('suspended_at');
             });
 
-        /*
-        |--------------------------------------------------------------------------
-        | Pencarian Produk
-        |--------------------------------------------------------------------------
-        */
-
         if ($request->filled('search')) {
-
-            $search = trim(
-                $request->string('search')->toString()
-            );
+            $search = trim($request->string('search')->toString());
 
             $query->where(function ($q) use ($search) {
-
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere(
-                        'description',
-                        'like',
-                        "%{$search}%"
-                    )
+                    ->orWhere('description', 'like', "%{$search}%")
                     ->orWhereHas('shop', function ($shopQuery) use ($search) {
-                        $shopQuery->where(
-                            'name',
-                            'like',
-                            "%{$search}%"
-                        );
+                        $shopQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('city', 'like', "%{$search}%");
                     })
                     ->orWhereHas('category', function ($categoryQuery) use ($search) {
-                        $categoryQuery->where(
-                            'name',
-                            'like',
-                            "%{$search}%"
-                        );
+                        $categoryQuery->where('name', 'like', "%{$search}%");
                     });
             });
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Filter Kategori
-        |--------------------------------------------------------------------------
-        */
+        $category = $request->string('category')->toString();
 
-        $category = $request
-            ->string('category')
-            ->toString();
-
-        if (
-            $category !== ''
-            && $category !== 'all'
-            && $category !== 'semua'
-        ) {
+        if ($category !== '' && $category !== 'all' && $category !== 'semua') {
             $query->whereHas('category', function ($q) use ($category) {
                 $q->where('slug', $category);
             });
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Filter Toko
-        |--------------------------------------------------------------------------
-        */
+        $activeShop = null;
 
         if ($request->filled('shop')) {
+            $shopSlug = $request->string('shop')->toString();
+            $activeShop = Shop::where('slug', $shopSlug)
+                ->where('status', 'active')
+                ->whereNull('suspended_at')
+                ->first();
 
-            $shop = $request
-                ->string('shop')
-                ->toString();
-
-            $query->whereHas('shop', function ($q) use ($shop) {
-                $q->where('slug', $shop);
+            $query->whereHas('shop', function ($q) use ($shopSlug) {
+                $q->where('slug', $shopSlug);
             });
         }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Produk Terbaru
-        |--------------------------------------------------------------------------
-        */
 
         $products = $query
             ->latest('created_at')
@@ -156,19 +85,31 @@ class HomeController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $flashSale = null;
+        $freeShippingPromo = null;
+
+        if (Schema::hasTable('promotions')) {
+            $flashSale = Promotion::active()
+                ->where('type', 'flash_sale')
+                ->latest('id')
+                ->first();
+
+            $freeShippingPromo = Promotion::active()
+                ->where('type', 'free_shipping')
+                ->latest('id')
+                ->first();
+        }
+
         return view('welcome', compact(
             'categories',
-            'products'
+            'products',
+            'activeShop',
+            'flashSale',
+            'freeShippingPromo'
         ));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Detail Produk
-    |--------------------------------------------------------------------------
-    */
-
-    public function show(Product $product): View
+    public function show(Request $request, Product $product): View
     {
         abort_unless(
             $product->is_active,
@@ -186,33 +127,113 @@ class HomeController extends Controller
 
         abort_unless(
             $product->shop
-            && $product->shop->status === 'active',
+            && $product->shop->status === 'active'
+            && is_null($product->shop->suspended_at),
             404,
             'Toko belum aktif atau belum disetujui admin.'
         );
 
-        return view(
-            'products.show',
-            compact('product')
-        );
+        $this->recordCatalogVisit($request, $product->shop, 'product', $product);
+
+        $averageRating = round((float) ($product->reviews->avg('rating') ?? 0), 1);
+        $totalReviews = $product->reviews->count();
+        $soldCount = $product->sold_total;
+
+        $relatedProducts = Product::with(['shop', 'category'])
+            ->withCatalogMetrics()
+            ->where('is_active', true)
+            ->where('id', '!=', $product->id)
+            ->where('category_id', $product->category_id)
+            ->whereHas('shop', function ($q) {
+                $q->where('status', 'active')->whereNull('suspended_at');
+            })
+            ->latest()
+            ->take(4)
+            ->get();
+
+        return view('products.show', compact(
+            'product',
+            'averageRating',
+            'totalReviews',
+            'soldCount',
+            'relatedProducts'
+        ));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Halaman Toko Seller
-    |--------------------------------------------------------------------------
-    */
-
-    public function shop(Shop $shop)
+    public function shop(Request $request, Shop $shop): View
     {
         abort_unless(
-            $shop->status === 'active',
+            $shop->status === 'active' && is_null($shop->suspended_at),
             404,
             'Toko tidak tersedia.'
         );
 
-        return redirect()->route('home', [
-            'shop' => $shop->slug,
+        $this->recordCatalogVisit($request, $shop, 'shop');
+
+        $categories = Category::query()
+            ->whereHas('products', function ($q) use ($shop) {
+                $q->where('shop_id', $shop->id)->where('is_active', true);
+            })
+            ->orderBy('name')
+            ->get();
+
+        $query = $shop->products()
+            ->with(['shop', 'category', 'variants', 'additionalImages'])
+            ->withCatalogMetrics()
+            ->where('is_active', true);
+
+        if ($request->filled('search')) {
+            $search = trim($request->string('search')->toString());
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('category')) {
+            $catSlug = $request->string('category')->toString();
+            $query->whereHas('category', fn ($q) => $q->where('slug', $catSlug));
+        }
+
+        $products = $query
+            ->latest('created_at')
+            ->paginate(12)
+            ->withQueryString();
+
+        $totalShopSold = (int) $shop->products()
+            ->withCatalogMetrics()
+            ->get()
+            ->sum('sold_count');
+
+        return view('shops.show', compact(
+            'shop',
+            'categories',
+            'products',
+            'totalShopSold'
+        ));
+    }
+
+    private function recordCatalogVisit(
+        Request $request,
+        Shop $shop,
+        string $targetType,
+        ?Product $product = null
+    ): void {
+        $targetId = $product?->id ?? $shop->id;
+        $sessionKey = "catalog_visit:{$targetType}:{$targetId}";
+
+        if ($request->session()->has($sessionKey)) {
+            return;
+        }
+
+        DB::table('shop_visits')->insertOrIgnore([
+            'shop_id' => $shop->id,
+            'product_id' => $product?->id,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'visitor_key' => hash('sha256', $request->session()->getId()),
+            'visited_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
+
+        $request->session()->put($sessionKey, true);
     }
 }

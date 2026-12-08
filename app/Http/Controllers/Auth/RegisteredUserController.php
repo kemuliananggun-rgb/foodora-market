@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
@@ -241,7 +242,7 @@ class RegisteredUserController extends Controller
                     'city' => $validated['city'],
                     'phone' => $validated['phone'],
                     'description' => $validated['description'],
-                    'status' => 'active',
+                    'status' => 'pending',
                 ]);
 
             } else {
@@ -274,13 +275,20 @@ class RegisteredUserController extends Controller
 
         } catch (\Throwable $exception) {
 
-            report($exception);
+            Log::error('Pengiriman email OTP setelah registrasi gagal.', [
+                'user_id' => $user->id,
+                'mailer' => config('mail.default'),
+                'smtp_host' => config('mail.mailers.smtp.host'),
+                'smtp_port' => config('mail.mailers.smtp.port'),
+                'exception_class' => get_class($exception),
+                'exception_code' => $exception->getCode(),
+            ]);
 
             return redirect()
                 ->route('verification.notice')
                 ->with(
                     'error',
-                    'Akun berhasil dibuat, tetapi kode OTP belum berhasil dikirim. Silakan kirim ulang kode OTP.'
+                    'Akun berhasil dibuat, tetapi email OTP gagal dikirim melalui SMTP Gmail. Pastikan konfigurasi SMTP dan Gmail App Password benar, lalu kirim ulang kode OTP.'
                 );
         }
 

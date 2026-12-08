@@ -21,6 +21,7 @@ class Product extends Model
         'description',
         'price',
         'stock',
+        'min_stock',
         'weight',
         'weight_unit',
         'image',
@@ -30,6 +31,7 @@ class Product extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'stock' => 'integer',
+        'min_stock' => 'integer',
         'weight' => 'integer',
         'is_active' => 'boolean',
     ];
@@ -125,5 +127,43 @@ class Product extends Model
         return $this->reviews()
             ->where('rating', $rating)
             ->count();
+    }
+
+    /**
+     * Scope untuk memuat agregat jumlah terjual & rata-rata rating secara efisien.
+     */
+    public function scopeWithCatalogMetrics($query)
+    {
+        return $query
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->withSum([
+                'orderItems as sold_count' => function ($q) {
+                    $q->whereHas('shopOrder', function ($so) {
+                        $so->where('status', '!=', 'cancelled')
+                            ->whereHas('order', function ($o) {
+                                $o->where('payment_status', 'paid')
+                                    ->orWhere('payment_method', 'cod');
+                            });
+                    });
+                },
+            ], 'quantity');
+    }
+
+    public function getSoldTotalAttribute(): int
+    {
+        if (array_key_exists('sold_count', $this->attributes)) {
+            return (int) ($this->attributes['sold_count'] ?? 0);
+        }
+
+        return (int) $this->orderItems()
+            ->whereHas('shopOrder', function ($so) {
+                $so->where('status', '!=', 'cancelled')
+                    ->whereHas('order', function ($o) {
+                        $o->where('payment_status', 'paid')
+                            ->orWhere('payment_method', 'cod');
+                    });
+            })
+            ->sum('quantity');
     }
 }

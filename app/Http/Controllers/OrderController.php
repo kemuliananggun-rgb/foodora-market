@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\ShopOrder;
+use App\Services\CommissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'status' => [
                 'nullable',
-                'in:pending_payment,processing,shipped,delivered,cancelled',
+                'in:unpaid,pending_payment,processing,shipped,delivered,completed,cancelled',
             ],
         ]);
 
@@ -59,17 +60,24 @@ class OrderController extends Controller
 
             $status = $validated['status'];
 
-            $query->whereHas(
-                'shopOrders',
-                function ($q) use ($status) {
-
-                    $q->where(
-                        'status',
-                        $status
-                    );
-
-                }
-            );
+            if (in_array($status, ['unpaid', 'pending_payment'], true)) {
+                $query->where(function ($q) {
+                    $q->where(function ($sub) {
+                        $sub->where('payment_method', '!=', 'cod')
+                            ->whereIn('payment_status', ['unpaid', 'pending', 'failed']);
+                    })->orWhereHas('shopOrders', function ($so) {
+                        $so->where('status', 'pending_payment');
+                    });
+                });
+            } elseif (in_array($status, ['delivered', 'completed'], true)) {
+                $query->whereHas('shopOrders', function ($q) {
+                    $q->whereIn('status', ['delivered', 'completed']);
+                });
+            } else {
+                $query->whereHas('shopOrders', function ($q) use ($status) {
+                    $q->where('status', $status);
+                });
+            }
         }
 
         /*
@@ -96,7 +104,7 @@ class OrderController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function show(Order $order)
+    public function show(Request $request, Order $order)
     {
         /*
         |--------------------------------------------------------------------------
@@ -112,6 +120,39 @@ class OrderController extends Controller
 
         /*
         |--------------------------------------------------------------------------
+        | Sinkronisasi Status Pembayaran Midtrans
+        |--------------------------------------------------------------------------
+        | Jika belum lunas dan menggunakan Midtrans (atau datang dari redirect),
+        | periksa status transaksi langsung ke API Midtrans sebelum redirect.
+        |--------------------------------------------------------------------------
+        */
+
+        $hasMidtransRedirectSuccess = in_array(
+            $request->query('transaction_status'),
+            ['settlement', 'capture'],
+            true
+        );
+
+        if (
+            $order->payment_status !== 'paid'
+            && !$order->isCod()
+            && ($order->payment_method === 'midtrans' || $hasMidtransRedirectSuccess)
+        ) {
+            app(CheckoutController::class)->syncWithMidtransApi($order);
+            $order->refresh();
+
+            if ($order->payment_status === 'paid') {
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->with(
+                        'status',
+                        'Pembayaran berhasil dikonfirmasi! Pesanan sedang diproses.'
+                    );
+            }
+        }
+
+        /*
+        |--------------------------------------------------------------------------
         | Memeriksa Status Pembayaran
         |--------------------------------------------------------------------------
         | Jika belum dibayar dan bukan COD,
@@ -120,7 +161,7 @@ class OrderController extends Controller
         */
 
         if (
-            $order->payment_status === 'unpaid'
+            $order->payment_status !== 'paid'
             && $order->payment_method !== 'cod'
         ) {
 
@@ -138,12 +179,18 @@ class OrderController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $order->load([
+        $relations = [
             'user',
             'shopOrders.shop',
             'shopOrders.items.product',
             'shopOrders.items.review',
-        ]);
+        ];
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('order_complaints')) {
+            $relations[] = 'shopOrders.complaints';
+        }
+
+        $order->load($relations);
 
         return view(
             'orders.show',
@@ -290,6 +337,8 @@ class OrderController extends Controller
                     'payment_status' => 'paid',
                 ]);
             }
+
+            app(CommissionService::class)->settleShopOrder($lockedShopOrder);
         });
 
         /*
@@ -427,6 +476,13 @@ class OrderController extends Controller
                 $lockedOrder->update([
                     'payment_status' => 'paid',
                 ]);
+            }
+
+            foreach ($shopOrders as $so) {
+                if (in_array($so->status, ['shipped', 'delivered', 'completed'], true)) {
+                    $so->refresh();
+                    app(CommissionService::class)->settleShopOrder($so);
+                }
             }
         });
 

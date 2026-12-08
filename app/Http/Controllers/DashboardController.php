@@ -6,16 +6,20 @@ use App\Models\Category;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Order;
+use App\Models\OrderComplaint;
+use App\Models\PayoutRequest;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\ShopOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
@@ -30,8 +34,11 @@ class DashboardController extends Controller
 
         if ($isVendor && !$isAdmin && $user->shop) {
 
-            return redirect()
-                ->route('vendor.products.index');
+            if (\Illuminate\Support\Facades\Route::has('vendor.dashboard')) {
+                return redirect()->route('vendor.dashboard');
+            }
+
+            return redirect()->route('vendor.products.index');
         }
 
         /*
@@ -43,40 +50,78 @@ class DashboardController extends Controller
         if ($isAdmin) {
 
             $totalUsers = User::count();
-
             $totalShops = Shop::count();
+            $totalProducts = Product::count();
 
-            $totalProducts = Product::where(
-                'is_active', true
-            )->count();
+            $todayTransactions = Order::whereDate('created_at', Carbon::today())
+                ->where(function ($query) {
+                    $query->where('payment_status', 'paid')
+                          ->orWhere('payment_method', 'cod');
+                })
+                ->count();
 
-            $totalOrders = Order::where(function ($query) {
+            $todayRevenue = (int) Order::whereDate('created_at', Carbon::today())
+                ->where(function ($query) {
+                    $query->where('payment_status', 'paid')
+                          ->orWhere('payment_method', 'cod');
+                })
+                ->sum('grand_total');
 
-                $query->where('payment_status', 'paid')
-                      ->orWhere('payment_method', 'cod');
+            // Grafik batang tren penjualan 7 hari
+            $salesChart = collect(range(6, 0))->map(function (int $daysAgo) {
+                $date = Carbon::today()->subDays($daysAgo);
+                $total = (int) Order::whereDate('created_at', $date)
+                    ->where(function ($q) {
+                        $q->where('payment_status', 'paid')
+                          ->orWhere('payment_method', 'cod');
+                    })
+                    ->sum('grand_total');
 
-            })->count();
+                return [
+                    'label' => $date->format('d M'),
+                    'total' => $total,
+                ];
+            });
+
+            $maxChartTotal = max(1, (int) $salesChart->max('total'));
+
+            // Panel Perlu Tindakan
+            $pendingVerifications = Shop::where('status', 'pending')
+                ->whereNull('suspended_at')
+                ->count();
+
+            $pendingPayouts = Schema::hasTable('payout_requests')
+                ? PayoutRequest::where('status', 'pending')->count()
+                : 0;
+
+            $openComplaints = Schema::hasTable('order_complaints')
+                ? OrderComplaint::where('status', 'open')->count()
+                : 0;
+
+            // Tabel produk semua toko (search, filter status, paginasi)
+            $productSearch = trim((string) $request->input('search', ''));
+            $productStatus = (string) $request->input('status', '');
+
+            $allProducts = Product::with(['shop', 'category'])
+                ->when($productSearch !== '', function ($q) use ($productSearch) {
+                    $q->where(function ($sub) use ($productSearch) {
+                        $sub->where('name', 'like', "%{$productSearch}%")
+                            ->orWhereHas('shop', fn ($s) => $s->where('name', 'like', "%{$productSearch}%"));
+                    });
+                })
+                ->when($productStatus === 'active', fn ($q) => $q->where('is_active', true))
+                ->when($productStatus === 'inactive', fn ($q) => $q->where('is_active', false))
+                ->latest()
+                ->paginate(8)
+                ->withQueryString();
 
             $unreadSupport = Message::whereHas(
                 'conversation',
-                function ($query) {
-
-                    $query->where('type', 'admin_support');
-                }
+                fn ($query) => $query->where('type', 'admin_support')
             )
-            ->where('sender_id', '!=', $user->id)
-            ->where('is_read', false)
-            ->count();
-
-            $recentTickets = Conversation::with([
-                'user.roles',
-                'latestMessage',
-            ])
-            ->where('type', 'admin_support')
-            ->whereHas('messages')
-            ->orderByDesc('last_message_at')
-            ->take(5)
-            ->get();
+                ->where('sender_id', '!=', $user->id)
+                ->where('is_read', false)
+                ->count();
 
             return view('dashboard', compact(
                 'user',
@@ -85,9 +130,15 @@ class DashboardController extends Controller
                 'totalUsers',
                 'totalShops',
                 'totalProducts',
-                'totalOrders',
-                'unreadSupport',
-                'recentTickets'
+                'todayTransactions',
+                'todayRevenue',
+                'salesChart',
+                'maxChartTotal',
+                'pendingVerifications',
+                'pendingPayouts',
+                'openComplaints',
+                'allProducts',
+                'unreadSupport'
             ));
         }
 

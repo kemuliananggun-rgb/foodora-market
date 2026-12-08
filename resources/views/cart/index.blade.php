@@ -1,563 +1,318 @@
-<x-app-layout>
+<x-app-layout title="Keranjang Belanja — Foodora Market">
+    @php
+        $quantityTotal = $cartItems->sum('quantity');
+        $hasStockProblem = $cartItems->contains(function ($item) {
+            return $item->quantity > $item->available_stock
+                || !$item->product->is_active
+                || $item->product->shop->status !== 'active';
+        });
+        $estimatedTotal = max(0, (int) $totalPrice - (int) $discountAmount);
+    @endphp
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 space-y-7">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-        <!-- Breadcrumb -->
-        <div class="flex items-center gap-2 text-xs font-semibold text-slate-400">
-
-            <a href="{{ route('home') }}"
-               class="hover:text-navy-900">
-
-                Beranda
-
-            </a>
-
-            <span>/</span>
-
-            <span class="text-navy-900">
-                Keranjang Makanan
-            </span>
-
-        </div>
-
-        <!-- Header -->
+        {{-- Header --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-
             <div>
-
-                <div class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-navy-500">
-
-                    Your Shopping Bag
-
-                </div>
-
-                <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight mt-2">
-
-                    Keranjang Makanan
-
-                </h1>
-
-                <p class="text-sm text-slate-500 mt-3">
-
-                    Siapkan makanan favoritmu sebelum melanjutkan pembayaran.
-
+                <h1 class="text-2xl font-extrabold text-[#0B1930]">Keranjang Belanja</h1>
+                <p class="text-sm text-[#57534E] mt-1">
+                    Periksa produk pilihan Anda per toko dan gunakan voucher sebelum checkout.
                 </p>
-
             </div>
-
-            <a href="{{ route('home') }}"
-               class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-5 py-3 text-xs font-bold hover:bg-navy-50 transition">
-
-                ← Lanjut Belanja
-
-            </a>
-
+            <x-ui.button :href="route('home')" variant="secondary" size="sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7-7-7 7-7"/>
+                </svg>
+                Lanjut Belanja
+            </x-ui.button>
         </div>
 
-        <!-- Notifikasi -->
         @if (session('success'))
-
-            <div class="bg-navy-50 border border-navy-200 rounded-2xl p-4 text-sm font-semibold text-navy-900">
-
-                {{ session('success') }}
-
-            </div>
-
+            <x-ui.alert type="success" :message="session('success')" />
         @endif
 
         @if (session('error'))
-
-            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm font-semibold text-rose-700">
-
-                {{ session('error') }}
-
-            </div>
-
+            <x-ui.alert type="error" :message="session('error')" />
         @endif
 
         @if ($errors->any())
-
-            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-700">
-
-                @foreach ($errors->all() as $error)
-
-                    <p>{{ $error }}</p>
-
-                @endforeach
-
-            </div>
-
+            <x-ui.alert type="error" :message="$errors->first()" />
         @endif
 
-        @php
-            $quantityTotal = $cartItems->sum('quantity');
+        {{-- Tata Letak 2 Kolom (2/3 Konten, 1/3 Ringkasan) di atas 800px --}}
+        <div class="grid grid-cols-1 min-[800px]:grid-cols-12 gap-6 items-start">
 
-            $hasStockProblem = $cartItems->contains(function ($item) {
-                return $item->quantity > $item->available_stock
-                    || !$item->product->is_active
-                    || $item->product->shop->status !== 'active';
-            });
-        @endphp
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-
-            <!-- Daftar Keranjang -->
-            <div class="lg:col-span-8 space-y-5">
-
+            {{-- Kolom Kiri (2/3): Daftar Item per Toko --}}
+            <div class="min-[800px]:col-span-8 space-y-5">
                 @if ($cartItems->isEmpty())
-
-                    <div class="foodora-card p-10 md:p-20 text-center">
-
-                        <div class="relative w-28 h-28 mx-auto rounded-full bg-navy-50 flex items-center justify-center">
-
-                            <svg class="w-14 h-14 text-navy-800"
-                                 fill="none" stroke="currentColor"
-                                 viewBox="0 0 24 24">
-
-                                <path stroke-width="1.3"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      d="M3 8h18l-2 13H5L3 8z M8 9V6a4 4 0 018 0v3"/>
-
+                    <x-ui.card class="text-center py-14">
+                        <div class="w-16 h-16 mx-auto rounded-[12px] bg-[#E3EAF3] text-[#0B1930] flex items-center justify-center">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l2.4 12h11.2L21 7H6"/>
+                                <circle cx="9" cy="20" r="1.2"/>
+                                <circle cx="18" cy="20" r="1.2"/>
                             </svg>
-
-                            <div class="absolute -right-1 -bottom-1 w-9 h-9 bg-navy-900 border-4 border-white rounded-full text-white flex items-center justify-center text-xs font-bold">
-
-                                0
-
-                            </div>
-
                         </div>
-
-                        <h2 class="text-xl md:text-2xl font-extrabold mt-7">
-
-                            Keranjang masih kosong
-
-                        </h2>
-
-                        <p class="text-sm text-slate-500 leading-relaxed max-w-sm mx-auto mt-3">
-
-                            Ada banyak makanan lezat yang menunggumu.
-                            Temukan menu favorit dari berbagai toko Foodora.
-
+                        <h2 class="mt-4 text-lg font-extrabold text-[#0B1930]">Keranjang Anda masih kosong</h2>
+                        <p class="mt-1 text-sm text-[#57534E] max-w-sm mx-auto">
+                            Tambahkan makanan dan minuman dari toko pilihan untuk mulai berbelanja.
                         </p>
-
-                        <a href="{{ route('home') }}"
-                           class="inline-flex items-center gap-3 foodora-button px-6 py-4 text-xs mt-7">
-
-                            Jelajahi Menu Makanan →
-
-                        </a>
-
-                    </div>
-
+                        <div class="mt-6">
+                            <x-ui.button :href="route('home')" variant="primary">
+                                Jelajahi Produk
+                            </x-ui.button>
+                        </div>
+                    </x-ui.card>
                 @else
-
-                    <div class="flex items-center justify-between">
-
-                        <h2 class="text-sm font-extrabold">
-
-                            Daftar Makanan
-
-                        </h2>
-
-                        <span class="text-xs text-slate-500">
-
-                            {{ $quantityTotal }} item
-
-                        </span>
-
-                    </div>
-
                     @foreach ($groupedCarts as $shopId => $items)
-
                         @php
                             $shop = $items->first()->product->shop;
-
-                            $shopSubtotal = $items->sum(
-                                fn ($item) => $item->unit_price * $item->quantity
-                            );
+                            $shopSubtotal = $items->sum(fn ($item) => $item->unit_price * $item->quantity);
                         @endphp
 
-                        <section class="foodora-card overflow-hidden">
-
-                            <!-- Informasi Toko -->
-                            <div class="bg-navy-50/70 px-5 sm:px-6 py-5 border-b border-slate-200 flex items-center gap-3">
-
-                                <div class="w-11 h-11 bg-white border border-navy-100 rounded-xl flex items-center justify-center">
-
-                                    <svg class="w-6 h-6 text-navy-900"
-                                         fill="none" stroke="currentColor"
-                                         viewBox="0 0 24 24">
-
-                                        <path stroke-width="1.6"
-                                              stroke-linecap="round"
-                                              stroke-linejoin="round"
-                                              d="M3 9l2-6h14l2 6 M4 10v11h16V10 M9 21v-7h6v7"/>
-
-                                    </svg>
-
-                                </div>
-
-                                <div>
-
-                                    <div class="font-extrabold text-sm">
-
-                                        {{ $shop->name }}
-
+                        <x-ui.card :padded="false" class="overflow-hidden">
+                            {{-- Header Toko --}}
+                            <div class="px-5 py-4 bg-[#F5F7FA] border-b border-[#E7E5E4] flex items-center justify-between gap-3">
+                                <a href="{{ route('shops.show', $shop) }}" class="flex items-center gap-3 group">
+                                    <div class="w-9 h-9 rounded-[10px] bg-[#E3EAF3] text-[#0B1930] flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l2-6h14l2 6M4 10v11h16V10M9 21v-7h6v7"/>
+                                        </svg>
                                     </div>
-
-                                    <div class="text-xs text-slate-500 mt-1">
-
-                                        {{ $shop->city }}
-
+                                    <div>
+                                        <h2 class="text-sm font-extrabold text-[#0B1930] group-hover:text-[#34547C]">
+                                            {{ $shop->name }}
+                                        </h2>
+                                        <p class="text-xs text-[#57534E]">{{ $shop->city ?: 'Indonesia' }}</p>
                                     </div>
+                                </a>
 
-                                </div>
-
+                                <span class="text-xs font-bold text-[#57534E]">
+                                    Subtotal: <strong class="text-[#0B1930]">Rp{{ number_format($shopSubtotal, 0, ',', '.') }}</strong>
+                                </span>
                             </div>
 
-                            <!-- Item Makanan -->
-                            <div class="divide-y divide-slate-100">
-
+                            {{-- Daftar Produk Toko --}}
+                            <div class="divide-y divide-[#E7E5E4]">
                                 @foreach ($items as $item)
-
-                                    <div class="p-5 sm:p-6 space-y-4">
-
-                                        <div class="flex gap-4">
-
+                                    @php
+                                        $itemUnavailable = $item->quantity > $item->available_stock
+                                            || !$item->product->is_active
+                                            || $shop->status !== 'active';
+                                    @endphp
+                                    <div class="p-5 flex flex-col sm:flex-row gap-4 justify-between">
+                                        <div class="flex gap-4 min-w-0">
                                             <a href="{{ route('products.show', $item->product->slug) }}"
-                                               class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl overflow-hidden bg-navy-50">
-
+                                               class="w-24 h-20 rounded-[10px] bg-[#E3EAF3] overflow-hidden shrink-0 border border-[#E7E5E4]">
                                                 @if ($item->product->image)
-
                                                     <img src="{{ asset('storage/' . $item->product->image) }}"
                                                          alt="{{ $item->product->name }}"
                                                          class="w-full h-full object-cover">
-
                                                 @else
-
-                                                    <div class="w-full h-full flex items-center justify-center text-navy-400">
-
-                                                        <svg class="w-10 h-10"
-                                                             fill="none" stroke="currentColor"
-                                                             viewBox="0 0 24 24">
-
-                                                            <path stroke-width="1.3"
-                                                                  stroke-linecap="round"
-                                                                  d="M3 2v7a3 3 0 003 3h2a3 3 0 003-3V2 M7 2v20 M21 2c-4 0-6 4-6 8v3h6 M21 2v20"/>
-
+                                                    <div class="w-full h-full flex items-center justify-center text-[#34547C]">
+                                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 2v7a3 3 0 003 3h2a3 3 0 003-3V2M7 2v20M21 2c-4 0-6 4-6 8v3h6M21 2v20"/>
                                                         </svg>
-
                                                     </div>
-
                                                 @endif
-
                                             </a>
 
-                                            <div class="flex-1 min-w-0">
-
-                                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-
-                                                    {{ $item->product->category->name ?? 'Makanan' }}
-
-                                                </div>
-
+                                            <div class="min-w-0 space-y-1.5">
                                                 <a href="{{ route('products.show', $item->product->slug) }}"
-                                                   class="block font-extrabold text-sm md:text-base mt-1 hover:text-navy-500">
-
+                                                   class="block text-sm font-bold text-[#1F2937] hover:text-[#0B1930] truncate">
                                                     {{ $item->product->name }}
-
                                                 </a>
 
-                                                @if ($item->variant)
-
-                                                    <div class="inline-block px-2.5 py-1 mt-2 rounded-lg bg-navy-50 text-xs text-navy-700 font-semibold">
-
-                                                        {{ $item->variant->label }}
-
-                                                    </div>
-
-                                                @endif
-
-                                                <div class="font-extrabold text-navy-900 mt-2">
-
-                                                    Rp{{ number_format($item->unit_price, 0, ',', '.') }}
-
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    @if ($item->variant)
+                                                        <x-ui.status-tag tone="neutral">{{ $item->variant->label }}</x-ui.status-tag>
+                                                    @endif
+                                                    <span class="text-xs text-[#57534E]">
+                                                        Stok: {{ $item->available_stock }}
+                                                    </span>
                                                 </div>
 
-                                                <p class="text-xs text-slate-400 mt-1">
-
-                                                    Stok tersedia: {{ $item->available_stock }}
-
+                                                <p class="text-base font-extrabold text-[#0B1930]">
+                                                    Rp{{ number_format($item->unit_price, 0, ',', '.') }}
                                                 </p>
 
-                                                @if ($item->quantity > $item->available_stock || !$item->product->is_active || $shop->status !== 'active')
-
-                                                    <p class="text-xs text-rose-600 font-semibold mt-2">
-
-                                                        Produk tidak tersedia atau jumlah melebihi stok.
-
-                                                    </p>
-
+                                                @if ($itemUnavailable)
+                                                    <x-ui.status-tag tone="danger">
+                                                        Stok tidak mencukupi atau produk tidak aktif
+                                                    </x-ui.status-tag>
                                                 @endif
-
                                             </div>
-
                                         </div>
 
-                                        <!-- Quantity dan Hapus -->
-                                        <div class="flex flex-wrap items-center justify-between gap-4">
-
-                                            <div>
-
-                                                <p class="text-[10px] text-slate-400">
-                                                    Total item
-                                                </p>
-
-                                                <p class="font-extrabold text-sm mt-1">
-
-                                                    Rp{{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }}
-
-                                                </p>
-
-                                            </div>
+                                        {{-- Pengatur Jumlah & Hapus --}}
+                                        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
+                                            <form action="{{ route('cart.update', $item) }}" method="POST" class="inline-flex items-center border border-[#A8A29E] rounded-[10px] bg-white overflow-hidden">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit"
+                                                        name="quantity"
+                                                        value="{{ max(1, $item->quantity - 1) }}"
+                                                        @disabled($item->quantity <= 1)
+                                                        aria-label="Kurangi jumlah"
+                                                        class="w-9 h-9 flex items-center justify-center text-[#0B1930] font-bold hover:bg-[#EAF0F8] disabled:opacity-40">
+                                                    -
+                                                </button>
+                                                <span class="w-10 text-center text-sm font-bold text-[#1F2937]">
+                                                    {{ $item->quantity }}
+                                                </span>
+                                                <button type="submit"
+                                                        name="quantity"
+                                                        value="{{ $item->quantity + 1 }}"
+                                                        @disabled($item->quantity >= $item->available_stock)
+                                                        aria-label="Tambah jumlah"
+                                                        class="w-9 h-9 flex items-center justify-center text-[#0B1930] font-bold hover:bg-[#EAF0F8] disabled:opacity-40">
+                                                    +
+                                                </button>
+                                            </form>
 
                                             <div class="flex items-center gap-3">
+                                                <span class="text-sm font-extrabold text-[#0B1930]">
+                                                    Rp{{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }}
+                                                </span>
 
-                                                <form method="POST"
-                                                      action="{{ route('cart.update', $item) }}"
-                                                      x-data="{ quantity: {{ (int) $item->quantity }}, max: {{ (int) $item->available_stock }} }"
-                                                      class="flex items-center border border-slate-200 rounded-xl overflow-hidden">
-
-                                                    @csrf
-                                                    @method('PATCH')
-
-                                                    <button type="button"
-                                                            aria-label="Kurangi jumlah"
-                                                            @click="if (quantity > 1 && quantity - 1 <= max) { quantity--; $nextTick(() => $el.form.requestSubmit()); }"
-                                                            :disabled="quantity <= 1 || quantity - 1 > max"
-                                                            class="w-9 h-10 bg-navy-50 text-navy-900 font-bold disabled:opacity-40">
-
-                                                        −
-
-                                                    </button>
-
-                                                    <input type="number"
-                                                           name="quantity"
-                                                           x-model.number="quantity"
-                                                           min="1"
-                                                           :max="max"
-                                                           @change="if (quantity >= 1 && quantity <= max) $el.form.requestSubmit()"
-                                                           class="w-14 h-10 text-center text-xs font-bold border-0">
-
-                                                    <button type="button"
-                                                            aria-label="Tambah jumlah"
-                                                            @click="if (quantity < max) { quantity++; $nextTick(() => $el.form.requestSubmit()); }"
-                                                            :disabled="quantity >= max"
-                                                            class="w-9 h-10 bg-navy-50 text-navy-900 font-bold disabled:opacity-40">
-
-                                                        +
-
-                                                    </button>
-
-                                                </form>
-
-                                                <form method="POST"
-                                                      action="{{ route('cart.destroy', $item) }}">
-
+                                                <form action="{{ route('cart.destroy', $item) }}" method="POST">
                                                     @csrf
                                                     @method('DELETE')
-
                                                     <button type="submit"
-                                                            title="Hapus makanan"
-                                                            aria-label="Hapus {{ $item->product->name }}"
-                                                            class="w-10 h-10 flex items-center justify-center border border-slate-200 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-
-                                                        <svg class="w-5 h-5"
-                                                             fill="none" stroke="currentColor"
-                                                             viewBox="0 0 24 24">
-
-                                                            <path stroke-width="1.7"
-                                                                  stroke-linecap="round"
-                                                                  stroke-linejoin="round"
-                                                                  d="M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7"/>
-
+                                                            aria-label="Hapus item"
+                                                            class="p-2 rounded-lg text-[#57534E] hover:bg-[#FEE2E2] hover:text-[#991B1B] transition">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/>
                                                         </svg>
-
                                                     </button>
-
                                                 </form>
-
                                             </div>
-
                                         </div>
-
                                     </div>
-
                                 @endforeach
-
                             </div>
-
-                            <div class="px-6 py-4 border-t border-slate-100 flex justify-between items-center">
-
-                                <span class="text-xs text-slate-500">
-                                    Subtotal toko
-                                </span>
-
-                                <span class="text-sm font-extrabold">
-
-                                    Rp{{ number_format($shopSubtotal, 0, ',', '.') }}
-
-                                </span>
-
-                            </div>
-
-                        </section>
-
+                        </x-ui.card>
                     @endforeach
-
                 @endif
-
             </div>
 
-            <!-- Ringkasan Belanja -->
-            <aside class="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
+            {{-- Kolom Kanan (1/3): Ringkasan Belanja & Voucher --}}
+            <div class="min-[800px]:col-span-4 space-y-4 min-[800px]:sticky min-[800px]:top-24">
+                <x-ui.card class="space-y-5">
+                    <h2 class="text-base font-extrabold text-[#0B1930]">Ringkasan Belanja</h2>
 
-                <div class="foodora-card p-6 space-y-6">
+                    {{-- Pilihan Voucher --}}
+                    @if ($cartItems->isNotEmpty())
+                        <div class="space-y-3 pt-3 border-t border-[#E7E5E4]">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-[#57534E]">
+                                    Voucher Belanja
+                                </span>
+                                @if ($appliedVoucher)
+                                    <form action="{{ route('cart.voucher.remove') }}" method="POST">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-xs font-bold text-[#991B1B] hover:underline">
+                                            Lepas Voucher
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
 
-                    <div>
+                            @if ($appliedVoucher)
+                                <div class="p-3 rounded-[10px] bg-[#DCFCE7] text-[#166534] text-xs font-semibold flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="font-extrabold">{{ $appliedVoucher->code }}</div>
+                                        <div>{{ $appliedVoucher->summary_label }}</div>
+                                    </div>
+                                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.5l2.5 2.5 4.5-5"/>
+                                    </svg>
+                                </div>
+                            @endif
 
-                        <h2 class="text-lg font-extrabold">
-                            Ringkasan Pesanan
-                        </h2>
+                            <form action="{{ route('cart.voucher.apply') }}" method="POST" class="flex gap-2">
+                                @csrf
+                                <input type="text"
+                                       name="voucher_code"
+                                       value="{{ old('voucher_code', $appliedVoucher?->code) }}"
+                                       placeholder="Masukkan kode voucher"
+                                       class="foodora-input !min-h-[38px] text-xs uppercase">
+                                <x-ui.button type="submit" variant="secondary" size="sm">
+                                    Pakai
+                                </x-ui.button>
+                            </form>
 
-                        <p class="text-xs text-slate-400 mt-1">
-                            Rincian belanja makananmu.
-                        </p>
-
-                    </div>
-
-                    <div class="space-y-4 text-sm">
-
-                        <div class="flex items-center justify-between">
-
-                            <span class="text-slate-500">Jumlah makanan</span>
-
-                            <span class="font-bold">{{ $quantityTotal }} item</span>
-
+                            @if ($availableVouchers->isNotEmpty())
+                                <div class="space-y-1.5">
+                                    <p class="text-[11px] font-semibold text-[#57534E]">Voucher tersedia:</p>
+                                    <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                                        @foreach ($availableVouchers as $voucher)
+                                            @php
+                                                $eligible = $voucher->isAvailableFor((int) $totalPrice);
+                                                $isSelected = $appliedVoucher && $appliedVoucher->id === $voucher->id;
+                                            @endphp
+                                            <form action="{{ route('cart.voucher.apply') }}" method="POST">
+                                                @csrf
+                                                <input type="hidden" name="voucher_code" value="{{ $voucher->code }}">
+                                                <button type="submit"
+                                                        @disabled(!$eligible)
+                                                        class="w-full text-left p-2.5 rounded-[10px] transition text-xs
+                                                        {{ $isSelected
+                                                            ? 'bg-[#EAF0F8] border-2 border-[#0B1930]'
+                                                            : ($eligible
+                                                                ? 'bg-[#F5F7FA] border border-[#E7E5E4] hover:border-[#34547C]'
+                                                                : 'bg-[#F5F7FA] border border-[#E7E5E4] opacity-55 cursor-not-allowed') }}">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <span class="font-extrabold text-[#0B1930]">{{ $voucher->code }}</span>
+                                                        <span class="text-[11px] font-semibold text-[#34547C]">{{ $voucher->summary_label }}</span>
+                                                    </div>
+                                                    <p class="text-[11px] text-[#57534E] mt-0.5">
+                                                        Min. belanja Rp{{ number_format($voucher->min_purchase, 0, ',', '.') }}
+                                                    </p>
+                                                </button>
+                                            </form>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </div>
-
-                        <div class="flex items-center justify-between">
-
-                            <span class="text-slate-500">Jumlah toko</span>
-
-                            <span class="font-bold">{{ $groupedCarts->count() }} toko</span>
-
-                        </div>
-
-                        <div class="flex items-center justify-between">
-
-                            <span class="text-slate-500">Subtotal</span>
-
-                            <span class="font-bold">
-
-                                Rp{{ number_format($totalPrice, 0, ',', '.') }}
-
-                            </span>
-
-                        </div>
-
-                    </div>
-
-                    <div class="border-t border-dashed border-slate-200 pt-5">
-
-                        <div class="text-xs text-slate-500">
-                            Total Produk
-                        </div>
-
-                        <div class="text-3xl font-extrabold tracking-tight mt-2">
-
-                            Rp{{ number_format($totalPrice, 0, ',', '.') }}
-
-                        </div>
-
-                        <p class="text-[11px] text-slate-400 mt-2">
-
-                            Biaya pengiriman dihitung saat checkout.
-
-                        </p>
-
-                    </div>
-
-                    @if ($cartItems->isEmpty() || $hasStockProblem)
-
-                        <button disabled
-                                class="w-full py-4 rounded-xl bg-slate-100 text-slate-400 font-bold text-sm cursor-not-allowed">
-
-                            Lanjut ke Checkout
-
-                        </button>
-
-                        @if ($hasStockProblem)
-
-                            <p class="text-xs text-rose-600">
-
-                                Perbarui atau hapus produk yang tidak tersedia terlebih dahulu.
-
-                            </p>
-
-                        @endif
-
-                    @else
-
-                        <a href="{{ route('cart.checkout') }}"
-                           class="block w-full foodora-button py-4 text-center text-sm">
-
-                            Lanjut ke Checkout →
-
-                        </a>
-
                     @endif
 
-                </div>
-
-                <div class="bg-navy-50 border border-navy-100 rounded-2xl p-5 flex items-start gap-3">
-
-                    <svg class="w-6 h-6 text-navy-700 shrink-0"
-                         fill="none" stroke="currentColor"
-                         viewBox="0 0 24 24">
-
-                        <path stroke-width="1.6"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M12 2l9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4z M8 12l3 3 5-6"/>
-
-                    </svg>
-
-                    <div>
-
-                        <div class="text-xs font-extrabold">
-
-                            Belanja dengan nyaman
-
+                    {{-- Rincian Harga --}}
+                    <div class="space-y-2.5 pt-3 border-t border-[#E7E5E4] text-sm">
+                        <div class="flex justify-between text-[#57534E]">
+                            <span>Total harga ({{ $quantityTotal }} item)</span>
+                            <span class="font-semibold text-[#1F2937]">
+                                Rp{{ number_format($totalPrice, 0, ',', '.') }}
+                            </span>
                         </div>
 
-                        <p class="text-xs text-slate-500 leading-relaxed mt-1">
+                        @if ($discountAmount > 0)
+                            <div class="flex justify-between text-[#166534]">
+                                <span>Diskon voucher</span>
+                                <span class="font-bold">-Rp{{ number_format($discountAmount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
 
-                            Pilih metode pembayaran dan alamat pengiriman
-                            pada halaman checkout.
-
-                        </p>
-
+                        <div class="flex justify-between items-center pt-3 border-t border-[#E7E5E4]">
+                            <span class="font-bold text-[#1F2937]">Estimasi Subtotal</span>
+                            <span class="text-xl font-extrabold text-[#0B1930]">
+                                Rp{{ number_format($estimatedTotal, 0, ',', '.') }}
+                            </span>
+                        </div>
                     </div>
 
-                </div>
-
-            </aside>
-
+                    @if ($cartItems->isNotEmpty() && !$hasStockProblem)
+                        <x-ui.button :href="route('checkout.index')" variant="primary" size="lg" class="w-full">
+                            Checkout ({{ $quantityTotal }})
+                        </x-ui.button>
+                    @elseif ($hasStockProblem)
+                        <x-ui.alert type="error" message="Perbaiki item yang stoknya tidak mencukupi sebelum checkout." />
+                    @endif
+                </x-ui.card>
+            </div>
         </div>
-
     </div>
-
 </x-app-layout>

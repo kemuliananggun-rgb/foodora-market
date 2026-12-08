@@ -1,13 +1,14 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 /.fleet
 /.idea
 /.nova
+/.agents
 /.phpunit.cache
 /.vscode
 /.zed
@@ -16,6 +17,7 @@
 /public/build
 /public/hot
 /public/storage
+/bootstrap/cache/*.php
 /storage/*.key
 /storage/pail
 /vendor

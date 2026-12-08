@@ -59,11 +59,11 @@
     <style>
         :root {
             --navy-dark: #0B1930;
-            --navy: #162B4D;
-            --navy-light: #243C5E;
+            --navy: #34547C;
+            --navy-light: #34547C;
             --white: #FFFFFF;
-            --border: #E2E8F0;
-            --muted: #64748B;
+            --border: #E7E5E4;
+            --muted: #57534E;
         }
 
         * {
@@ -82,8 +82,8 @@
             min-height: 100vh;
             margin: 0;
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background: #F5F7FB;
-            color: var(--navy-dark);
+            background: #F5F7FA;
+            color: #1F2937;
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
         }
@@ -302,18 +302,7 @@
 
             padding: 65px 40px;
 
-            background:
-                radial-gradient(
-                    circle at 100% 0%,
-                    #E7EEF9,
-                    transparent 35%
-                ),
-                radial-gradient(
-                    circle at 0% 100%,
-                    #EDF2F9,
-                    transparent 35%
-                ),
-                #F8FAFC;
+            background: #F5F7FA;
         }
 
         .auth-topbar {
@@ -332,13 +321,9 @@
             max-width: 480px;
             min-width: 0;
             background: #FFFFFF;
-            border: 1px solid #E5EAF1;
-            border-radius: 28px;
-            padding: clamp(24px, 3vw, 42px);
-
-            box-shadow:
-                0 20px 60px rgba(11, 25, 48, 0.06),
-                0 3px 10px rgba(11, 25, 48, 0.025);
+            border: 1px solid #E7E5E4;
+            border-radius: 12px;
+            padding: 28px;
         }
 
         .auth-content {
@@ -383,13 +368,13 @@
             display: block;
             width: 100%;
             min-width: 0;
-            min-height: 50px;
-            padding: 12px 15px;
-            border: 1px solid #DCE3EB;
-            border-radius: 13px;
-            background: #F8FAFC;
-            color: var(--navy-dark);
-            font-size: 13px;
+            min-height: 44px;
+            padding: 10px 14px;
+            border: 1px solid #A8A29E;
+            border-radius: 10px;
+            background: #FFFFFF;
+            color: #1F2937;
+            font-size: 14px;
             font-weight: 500;
             outline: none;
             transition: all 0.2s ease;
@@ -495,36 +480,24 @@
             justify-content: center;
             gap: 10px;
 
-            min-height: 48px;
-            padding: 13px 20px;
+            height: 44px;
+            padding: 0 20px;
 
-            background: linear-gradient(
-                135deg,
-                #0B1930,
-                #243C5E
-            );
+            background: #0B1930;
 
             border: 1px solid transparent;
-            border-radius: 13px;
+            border-radius: 10px;
             color: #FFFFFF;
-            font-size: 13px;
-            font-weight: 700;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
 
-            box-shadow: 0 7px 16px rgba(11, 25, 48, 0.14);
             transition: all 0.2s ease;
         }
 
         .foodora-button:hover,
         .auth-card button[type="submit"]:hover {
-            background: linear-gradient(
-                135deg,
-                #162B4D,
-                #36537D
-            );
-
-            transform: translateY(-1px);
-            box-shadow: 0 10px 20px rgba(11, 25, 48, 0.18);
+            background: #34547C;
         }
 
         .foodora-button:active,

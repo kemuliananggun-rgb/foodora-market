@@ -13,6 +13,12 @@ class Category extends Model
         'name',
         'slug',
         'icon',
+        'icon_path',
+        'commission_rate',
+    ];
+
+    protected $casts = [
+        'commission_rate' => 'float',
     ];
 
     public function products()

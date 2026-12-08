@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Voucher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class CartController extends Controller
@@ -30,18 +32,89 @@ class CartController extends Controller
             return $item->unit_price * $item->quantity;
         });
 
+        $estimatedShipping = 0;
+        $availableVouchers = collect();
+        $appliedVoucher = null;
+        $discountAmount = 0;
+
+        if (Schema::hasTable('vouchers')) {
+            $availableVouchers = Voucher::active()
+                ->orderBy('min_purchase')
+                ->get();
+
+            $voucherCode = session('cart_voucher_code');
+            if ($voucherCode) {
+                $candidate = Voucher::active()
+                    ->where('code', $voucherCode)
+                    ->first();
+
+                if ($candidate && $candidate->isAvailableFor((int) $totalPrice)) {
+                    $appliedVoucher = $candidate;
+                    $discountAmount = $candidate->calculateDiscount((int) $totalPrice, 0);
+                } else {
+                    session()->forget('cart_voucher_code');
+                }
+            }
+        }
+
         return view('cart.index', compact(
             'groupedCarts',
             'totalPrice',
-            'cartItems'
+            'cartItems',
+            'estimatedShipping',
+            'availableVouchers',
+            'appliedVoucher',
+            'discountAmount'
         ));
+    }
+
+    public function applyVoucher(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'voucher_code' => ['required', 'string', 'max:50'],
+        ], [
+            'voucher_code.required' => 'Masukkan atau pilih kode voucher terlebih dahulu.',
+        ]);
+
+        $code = strtoupper(trim($validated['voucher_code']));
+
+        $voucher = Voucher::active()
+            ->where('code', $code)
+            ->first();
+
+        if (!$voucher) {
+            return back()->with('error', 'Kode voucher tidak ditemukan atau sudah tidak berlaku.');
+        }
+
+        $cartItems = Cart::with(['product', 'variant'])
+            ->where('user_id', Auth::id())
+            ->get();
+
+        $subtotal = (int) $cartItems->sum(fn ($item) => $item->unit_price * $item->quantity);
+
+        if (!$voucher->isAvailableFor($subtotal)) {
+            return back()->with(
+                'error',
+                'Minimal belanja untuk voucher ' . $voucher->code . ' adalah Rp' . number_format($voucher->min_purchase, 0, ',', '.') . '.'
+            );
+        }
+
+        session(['cart_voucher_code' => $voucher->code]);
+
+        return back()->with('success', 'Voucher ' . $voucher->code . ' berhasil dipasang.');
+    }
+
+    public function removeVoucher(): RedirectResponse
+    {
+        session()->forget('cart_voucher_code');
+
+        return back()->with('success', 'Voucher dihapus dari keranjang.');
     }
 
     public function store(
         Request $request,
         Product $product
     ): RedirectResponse {
-
         $product->loadMissing('shop');
 
         if (
@@ -49,7 +122,6 @@ class CartController extends Controller
             || !$product->shop
             || $product->shop->status !== 'active'
         ) {
-
             return back()->with(
                 'error',
                 'Menu makanan ini sedang tidak tersedia.'
@@ -60,7 +132,6 @@ class CartController extends Controller
             Auth::user()->shop
             && Auth::user()->shop->id === $product->shop_id
         ) {
-
             return back()->with(
                 'error',
                 'Kamu tidak dapat membeli makanan dari tokomu sendiri.'
@@ -96,7 +167,6 @@ class CartController extends Controller
             : $product->stock;
 
         if ($availableStock <= 0) {
-
             return back()->with(
                 'error',
                 'Maaf, stok makanan sedang habis.'
@@ -104,12 +174,13 @@ class CartController extends Controller
         }
 
         if ($availableStock < $validated['quantity']) {
-
             return back()->with(
                 'error',
                 'Jumlah makanan melebihi stok yang tersedia.'
             );
         }
+
+        $isBuyNow = $request->boolean('buy_now');
 
         $cart = Cart::where('user_id', Auth::id())
             ->where('product_id', $product->id)
@@ -117,11 +188,12 @@ class CartController extends Controller
             ->first();
 
         if ($cart) {
-
-            $newQty = $cart->quantity + $validated['quantity'];
+            // Jika klik "Beli sekarang", set jumlah persis sesuai pilihan (bukan ditambah-tambah)
+            $newQty = $isBuyNow
+                ? (int) $validated['quantity']
+                : ($cart->quantity + (int) $validated['quantity']);
 
             if ($newQty > $availableStock) {
-
                 return back()->with(
                     'error',
                     'Jumlah makanan di keranjang melebihi stok tersedia.'
@@ -131,15 +203,22 @@ class CartController extends Controller
             $cart->update([
                 'quantity' => $newQty,
             ]);
-
         } else {
-
             Cart::create([
                 'user_id' => Auth::id(),
                 'product_id' => $product->id,
                 'product_variant_id' => $variant?->id,
-                'quantity' => $validated['quantity'],
+                'quantity' => (int) $validated['quantity'],
             ]);
+        }
+
+        if ($isBuyNow) {
+            return redirect()
+                ->route('checkout.index')
+                ->with(
+                    'success',
+                    'Produk siap dibayar. Silakan selesaikan checkout.'
+                );
         }
 
         return redirect()
@@ -154,7 +233,6 @@ class CartController extends Controller
         Request $request,
         Cart $cart
     ): RedirectResponse {
-
         abort_if(
             (int) $cart->user_id !== (int) Auth::id(),
             403
@@ -207,7 +285,6 @@ class CartController extends Controller
             ->get();
 
         if ($cartItems->isEmpty()) {
-
             return redirect()
                 ->route('cart.index')
                 ->with(
@@ -217,13 +294,11 @@ class CartController extends Controller
         }
 
         foreach ($cartItems as $item) {
-
             if (
                 !$item->product->is_active
                 || $item->product->shop->status !== 'active'
                 || $item->quantity > $item->available_stock
             ) {
-
                 return redirect()
                     ->route('cart.index')
                     ->with(
@@ -241,9 +316,9 @@ class CartController extends Controller
             fn ($item) => $item->unit_price * $item->quantity
         );
 
-        $totalShipping = $groupedCarts->count() * 15000;
+        $totalShipping = 0;
 
-        $grandTotal = $subtotal + $totalShipping;
+        $grandTotal = $subtotal;
 
         $addresses = Auth::user()->addresses;
 

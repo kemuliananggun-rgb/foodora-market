@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Review;
 use Illuminate\Http\Request;
@@ -9,56 +10,31 @@ use Illuminate\Support\Facades\Auth;
 
 class ReviewController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Simpan Ulasan Produk
-    |--------------------------------------------------------------------------
-    */
-
-    public function store(Request $request, OrderItem $orderItem)
+    public function store(Request $request, Order $order, OrderItem $item)
     {
-        $orderItem->loadMissing([
-            'shopOrder.order',
-        ]);
+        $item->loadMissing(['shopOrder.order']);
 
-        $shopOrder = $orderItem->shopOrder;
-        $order = $shopOrder?->order;
-
-        /*
-        |--------------------------------------------------------------------------
-        | Periksa Kepemilikan Pesanan
-        |--------------------------------------------------------------------------
-        */
+        $shopOrder = $item->shopOrder;
+        $ownerOrder = $shopOrder?->order;
 
         abort_if(
-            !$order
-            || (int) $order->user_id !== (int) Auth::id(),
+            !$ownerOrder
+            || (int) $ownerOrder->id !== (int) $order->id
+            || (int) $ownerOrder->user_id !== (int) Auth::id(),
             403,
             'Kamu tidak memiliki akses untuk mengulas produk ini.'
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Periksa Status Pesanan
-        |--------------------------------------------------------------------------
-        */
-
-        if ($shopOrder->status !== 'delivered') {
+        if (!in_array($shopOrder->status, ['delivered', 'completed'], true)) {
             return back()->with(
                 'error',
                 'Kamu hanya dapat memberikan ulasan setelah pesanan diterima.'
             );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Periksa Status Pembayaran
-        |--------------------------------------------------------------------------
-        */
-
         if (
-            $order->payment_method !== 'cod'
-            && $order->payment_status !== 'paid'
+            $ownerOrder->payment_method !== 'cod'
+            && $ownerOrder->payment_status !== 'paid'
         ) {
             return back()->with(
                 'error',
@@ -66,41 +42,25 @@ class ReviewController extends Controller
             );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validasi Data
-        |--------------------------------------------------------------------------
-        */
-
         $validated = $request->validate([
-            'rating' => [
-                'required',
-                'integer',
-                'between:1,5',
-            ],
-
-            'comment' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | Simpan Ulasan
-        |--------------------------------------------------------------------------
-        */
+        $imagePath = $item->review?->image;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('reviews', 'public');
+        }
 
         Review::updateOrCreate(
-            [
-                'order_item_id' => $orderItem->id,
-            ],
+            ['order_item_id' => $item->id],
             [
                 'user_id' => Auth::id(),
-                'product_id' => $orderItem->product_id,
+                'product_id' => $item->product_id,
                 'rating' => $validated['rating'],
                 'comment' => $validated['comment'] ?? null,
+                'image' => $imagePath,
             ]
         );
 

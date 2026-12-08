@@ -1,219 +1,370 @@
-<x-app-layout>
-    <div class="py-10">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+<x-app-layout title="Detail & Pelacakan Pesanan — Foodora Market">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-            @if (session('status'))
-                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-sm font-semibold">
-                    ✓ {{ session('status') }}
-                </div>
-            @endif
-
-            <!-- Header Invoice & Status Pembayaran -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 md:p-8 space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-                    <div>
-                        <div class="flex items-center gap-2.5">
-                            <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase {{ $order->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800' }}">
-                                {{ $order->payment_status === 'paid' ? '✓ Lunas' : '💵 Bayar di Tempat (COD)' }}
-                            </span>
-                            @if ($order->payment_channel)
-                                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold uppercase">
-                                    {{ $order->payment_channel }}
-                                </span>
-                            @endif
-                        </div>
-                        <h1 class="text-xl font-extrabold text-slate-900 mt-2">Invoice #{{ $order->invoice_number }}</h1>
-                        <p class="text-xs text-slate-500">Dipesan pada {{ $order->created_at->format('d M Y, H:i') }} WIB</p>
-                    </div>
-
-                    <div class="sm:text-right">
-                        <div class="text-[11px] font-bold text-slate-400 uppercase">Total Pembayaran</div>
-                        <div class="text-2xl font-extrabold text-emerald-600">
-                            Rp {{ number_format($order->grand_total, 0, ',', '.') }}
-                        </div>
-                        <a href="{{ route('orders.index') }}" class="inline-block mt-2 text-xs font-bold text-slate-500 hover:text-slate-800">
-                            ← Kembali ke Daftar Pesanan
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Alamat Penerima -->
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-                    <div class="text-xs font-extrabold text-slate-800 uppercase">📍 Alamat Pengiriman</div>
-                    <div class="text-sm font-bold text-slate-900">{{ $order->recipient_name }} ({{ $order->recipient_phone }})</div>
-                    <div class="text-xs text-slate-600 leading-relaxed">
-                        {{ $order->shipping_address }}, {{ $order->shipping_village }}, {{ $order->shipping_district }}, {{ $order->shipping_city }}, {{ $order->shipping_province }} {{ $order->shipping_postal_code }}
-                    </div>
-                </div>
+        {{-- Header --}}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-extrabold text-[#0B1930]">Detail & Pelacakan Pesanan</h1>
+                <p class="text-sm text-[#57534E] mt-1">
+                    Invoice <strong class="text-[#0B1930]">#{{ $order->invoice_number }}</strong>
+                    • {{ $order->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
+                </p>
             </div>
+            <x-ui.button :href="route('orders.index')" variant="secondary" size="sm">
+                Kembali ke Pesanan Saya
+            </x-ui.button>
+        </div>
 
-            <!-- Daftar Paket Per Toko & Tahap Pengiriman -->
-            @foreach ($order->shopOrders as $shopOrder)
-                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 md:p-8 space-y-5">
+        @if (session('status'))
+            <x-ui.alert type="success" :message="session('status')" />
+        @endif
 
-                    <!-- Header Toko + Status Pengiriman -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                        <div class="flex items-center gap-3">
-                            <span class="font-extrabold text-base text-slate-900">🏪 {{ $shopOrder->shop->name }}</span>
-                            <a href="{{ route('chats.vendor', $shopOrder->shop) }}"
-                               class="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl transition">
-                                💬 Chat Toko
-                            </a>
-                        </div>
+        @if (session('error'))
+            <x-ui.alert type="error" :message="session('error')" />
+        @endif
 
-                        <div class="flex flex-wrap items-center gap-2">
-                            @if ($shopOrder->status === 'pending')
-                                <span class="px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-50 text-amber-700">⏳ Menunggu Konfirmasi</span>
-                            @elseif ($shopOrder->status === 'processing')
-                                <span class="px-3 py-1.5 text-xs font-bold rounded-xl bg-blue-50 text-blue-700">📦 Sedang Dikemas Penjual</span>
-                            @elseif ($shopOrder->status === 'shipped')
-                                <span class="px-3 py-1.5 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-700">
-                                    🚚 Sedang Diantar ({{ $shopOrder->courier ?? 'Kurir Toko' }}) • Resi: {{ $shopOrder->tracking_number }}
-                                </span>
-                            @elseif ($shopOrder->status === 'completed')
-                                <span class="px-3 py-1.5 text-xs font-extrabold rounded-xl bg-emerald-100 text-emerald-800">
-                                    🎉 Pengiriman Selesai • Resi: {{ $shopOrder->tracking_number ?? '-' }}
-                                </span>
-                            @elseif ($shopOrder->status === 'cancelled')
-                                <span class="px-3 py-1.5 text-xs font-bold rounded-xl bg-rose-100 text-rose-700">❌ Dibatalkan</span>
-                            @endif
-                        </div>
+        @if ($errors->any())
+            <x-ui.alert type="error" :message="$errors->first()" />
+        @endif
+
+        {{-- Ringkasan Invoice & Alamat --}}
+        <div class="grid grid-cols-1 min-[800px]:grid-cols-12 gap-6 items-start">
+            <x-ui.card class="min-[800px]:col-span-8 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E7E5E4]">
+                    <div class="flex items-center gap-2">
+                        @if ($order->payment_status === 'paid')
+                            <x-ui.status-tag tone="success">Pembayaran Lunas</x-ui.status-tag>
+                        @elseif ($order->isCod())
+                            <x-ui.status-tag tone="neutral">Bayar di Tempat (COD)</x-ui.status-tag>
+                        @else
+                            <x-ui.status-tag tone="neutral">{{ $order->payment_status_label }}</x-ui.status-tag>
+                        @endif
+                        <x-ui.status-tag tone="neutral">{{ $order->payment_method_label }}</x-ui.status-tag>
                     </div>
+                    <span class="text-xs text-[#57534E]">Total {{ $order->total_items }} item dari {{ $order->total_shops }} toko</span>
+                </div>
 
-                    <!-- Progress Bar Tahap Pengiriman -->
-                    @php
-                        $step = match($shopOrder->status) {
-                            'processing' => 1,
-                            'shipped'    => 2,
-                            'completed'  => 3,
-                            default      => 0,
-                        };
-                    @endphp
-                    <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
-                        <div class="p-2.5 rounded-xl {{ $step >= 1 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-50 text-slate-400' }}">
-                            1. Dikemas Penjual
-                        </div>
-                        <div class="p-2.5 rounded-xl {{ $step >= 2 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-50 text-slate-400' }}">
-                            2. Sedang Diantar
-                        </div>
-                        <div class="p-2.5 rounded-xl {{ $step >= 3 ? 'bg-emerald-600 text-white' : 'bg-slate-50 text-slate-400' }}">
-                            3. Pesanan Selesai
-                        </div>
+                <div class="space-y-1.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#57534E]">Alamat Pengiriman</h2>
+                    <p class="text-sm font-bold text-[#1F2937]">
+                        {{ $order->recipient_name }} ({{ $order->recipient_phone }})
+                    </p>
+                    <p class="text-sm text-[#57534E] leading-relaxed">
+                        {{ $order->shipping_address }},
+                        {{ implode(', ', array_filter([
+                            $order->shipping_village,
+                            $order->shipping_district,
+                            $order->shipping_city,
+                            $order->shipping_province,
+                            $order->shipping_postal_code,
+                        ])) }}
+                    </p>
+                </div>
+            </x-ui.card>
+
+            <x-ui.card class="min-[800px]:col-span-4 space-y-3">
+                <h2 class="text-base font-extrabold text-[#0B1930] pb-2 border-b border-[#E7E5E4]">Ringkasan Biaya</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between text-[#57534E]">
+                        <span>Subtotal produk</span>
+                        <span class="font-semibold text-[#1F2937]">Rp{{ number_format($order->total_price, 0, ',', '.') }}</span>
                     </div>
-
-                    <!-- Banner Konfirmasi Selesai Pengiriman Saat Barang Sudah Diantar -->
-                    @if ($shopOrder->status === 'shipped')
-                        <div class="p-5 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div>
-                                <div class="text-sm font-extrabold text-indigo-950">📦 Paket sedang dalam perjalanan menuju alamatmu!</div>
-                                <div class="text-xs text-indigo-700 mt-0.5">
-                                    Kurir: <strong>{{ $shopOrder->courier ?? 'Kurir Toko' }}</strong> • No. Resi: <strong>{{ $shopOrder->tracking_number }}</strong>. Jika paket sudah sampai di tanganmu, klik tombol di samping untuk menyelesaikan pesanan.
-                                </div>
-                            </div>
-                            <form action="{{ route('orders.receive', $shopOrder) }}" method="POST" class="shrink-0">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit"
-                                        onclick="return confirm('Konfirmasi bahwa paket dari {{ $shopOrder->shop->name }} sudah kamu terima dengan baik?')"
-                                        class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-2xl shadow-md shadow-emerald-200 transition">
-                                    ✅ Pesanan Diterima & Selesai
-                                </button>
-                            </form>
+                    <div class="flex justify-between text-[#57534E]">
+                        <span>Ongkir</span>
+                        <span class="font-semibold text-[#1F2937]">Rp{{ number_format($order->shipping_cost, 0, ',', '.') }}</span>
+                    </div>
+                    @if (($order->service_fee ?? 0) > 0)
+                        <div class="flex justify-between text-[#57534E]">
+                            <span>Biaya layanan</span>
+                            <span class="font-semibold text-[#1F2937]">Rp{{ number_format($order->service_fee, 0, ',', '.') }}</span>
                         </div>
                     @endif
-
-                    <!-- Daftar Item Produk dalam Paket Toko -->
-                    <div class="divide-y divide-slate-100">
-                        @foreach ($shopOrder->items as $item)
-                            <div class="py-4 space-y-3">
-                                <div class="flex items-center justify-between gap-4">
-                                    <div class="flex items-center gap-3.5">
-                                        <div class="w-14 h-14 rounded-2xl bg-slate-100 overflow-hidden shrink-0">
-                                            @if ($item->product && $item->product->image)
-                                                <img src="{{ asset('storage/' . $item->product->image) }}" class="w-full h-full object-cover">
-                                            @endif
-                                        </div>
-                                        <div>
-                                            <div class="font-bold text-sm text-slate-900">{{ $item->product_name }}</div>
-                                            @if ($item->variant_label)
-                                                <div class="text-xs text-slate-500">Varian: {{ $item->variant_label }}</div>
-                                            @endif
-                                            <div class="text-xs text-slate-500">{{ $item->quantity }} x Rp {{ number_format($item->price, 0, ',', '.') }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="font-extrabold text-sm text-slate-900">
-                                        Rp {{ number_format($item->subtotal, 0, ',', '.') }}
-                                    </div>
-                                </div>
-
-                                <!-- Form Ulasan Otomatis Muncul Setelah Pengiriman Selesai -->
-                                @if ($shopOrder->status === 'completed')
-                                    @if ($item->review)
-                                        <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-xs">
-                                            <div class="font-extrabold text-amber-800">
-                                                ⭐ Ulasanmu: {{ str_repeat('★', $item->review->rating) }}
-                                            </div>
-                                            @if ($item->review->comment)
-                                                <p class="text-slate-700 mt-1">{{ $item->review->comment }}</p>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <form action="{{ route('reviews.store', [$order, $item]) }}" method="POST"
-                                              class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-                                            @csrf
-                                            <select name="rating" required class="rounded-xl border-slate-300 text-xs font-bold focus:border-emerald-500 focus:ring-emerald-500">
-                                                <option value="5">⭐⭐⭐⭐⭐ (5 - Sangat Puas)</option>
-                                                <option value="4">⭐⭐⭐⭐ (4 - Puas)</option>
-                                                <option value="3">⭐⭐⭐ (3 - Cukup)</option>
-                                                <option value="2">⭐⭐ (2 - Kurang)</option>
-                                                <option value="1">⭐ (1 - Kecewa)</option>
-                                            </select>
-                                            <input type="text" name="comment" placeholder="Tulis ulasan kualitas produk & kecepatan pengiriman..."
-                                                   class="flex-1 rounded-xl border-slate-300 text-xs focus:border-emerald-500 focus:ring-emerald-500">
-                                            <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shrink-0">
-                                                Kirim Ulasan
-                                            </button>
-                                        </form>
-                                    @endif
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <!-- Ringkasan Biaya Paket Toko -->
-                    <div class="border-t border-slate-100 pt-3 flex justify-between text-xs text-slate-600">
-                        <span>Ongkos Kirim Toko</span>
-                        <span class="font-bold text-slate-800">Rp {{ number_format($shopOrder->shipping_cost, 0, ',', '.') }}</span>
+                    @if (($order->discount_amount ?? 0) > 0)
+                        <div class="flex justify-between text-[#166534]">
+                            <span>Diskon {{ $order->voucher_code ? '(' . $order->voucher_code . ')' : '' }}</span>
+                            <span class="font-bold">-Rp{{ number_format($order->discount_amount, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    <div class="flex justify-between items-center pt-2.5 border-t border-[#E7E5E4]">
+                        <span class="font-bold text-[#1F2937]">Total</span>
+                        <span class="text-xl font-extrabold text-[#0B1930]">
+                            Rp{{ number_format($order->grand_total, 0, ',', '.') }}
+                        </span>
                     </div>
                 </div>
-            @endforeach
-
+            </x-ui.card>
         </div>
+
+        {{-- Pelacakan & Detail per Toko --}}
+        @foreach ($order->shopOrders as $shopOrder)
+            @php
+                $isCompleted = in_array($shopOrder->status, ['delivered', 'completed'], true);
+                $isCancelled = $shopOrder->status === 'cancelled';
+                $step = match ($shopOrder->status) {
+                    'processing' => 2,
+                    'shipped' => 3,
+                    'delivered', 'completed' => 4,
+                    default => 1,
+                };
+            @endphp
+
+            <x-ui.card class="space-y-5" x-data="{ showComplaintForm: false }">
+                {{-- Header Toko --}}
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E7E5E4]">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-base font-extrabold text-[#0B1930]">{{ $shopOrder->shop->name }}</h2>
+                        <span class="text-xs text-[#57534E]">{{ $shopOrder->sub_invoice }}</span>
+                        <x-ui.button :href="route('chats.vendor', $shopOrder->shop)" variant="secondary" size="sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.5 8.5 0 01-8.5 8.5H4l2-4a8.5 8.5 0 1115-4.5z"/>
+                            </svg>
+                            Chat Seller
+                        </x-ui.button>
+                    </div>
+
+                    <div>
+                        @if ($isCompleted)
+                            <x-ui.status-tag tone="success">Pesanan Selesai</x-ui.status-tag>
+                        @elseif ($isCancelled)
+                            <x-ui.status-tag tone="danger">Dibatalkan</x-ui.status-tag>
+                        @elseif ($shopOrder->status === 'shipped')
+                            <x-ui.status-tag tone="blue">Sedang Dikirim</x-ui.status-tag>
+                        @elseif ($shopOrder->status === 'processing')
+                            <x-ui.status-tag tone="neutral">Sedang Diproses</x-ui.status-tag>
+                        @else
+                            <x-ui.status-tag tone="neutral">Menunggu Konfirmasi</x-ui.status-tag>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Pelacakan Status Pengiriman --}}
+                @if (!$isCancelled)
+                    <div class="p-4 rounded-[12px] bg-[#F5F7FA] border border-[#E7E5E4] space-y-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            @foreach ([
+                                1 => ['title' => 'Pesanan Dibuat', 'desc' => 'Diterima sistem'],
+                                2 => ['title' => 'Diproses', 'desc' => 'Disiapkan penjual'],
+                                3 => ['title' => 'Dikirim', 'desc' => $shopOrder->courier ? $shopOrder->courier : 'Dalam pengantaran'],
+                                4 => ['title' => 'Selesai', 'desc' => 'Pesanan diterima'],
+                            ] as $idx => $meta)
+                                <div class="flex items-start gap-2.5 p-2.5 rounded-[10px] {{ $step >= $idx ? 'bg-[#EAF0F8] border border-[#34547C]' : 'bg-white border border-[#E7E5E4]' }}">
+                                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0
+                                        {{ $step >= $idx ? 'bg-[#0B1930] text-white' : 'bg-[#E3EAF3] text-[#57534E]' }}">
+                                        {{ $idx }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-[#0B1930]">{{ $meta['title'] }}</p>
+                                        <p class="text-[11px] text-[#57534E] truncate">{{ $meta['desc'] }}</p>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        @if ($shopOrder->tracking_number)
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E7E5E4] text-xs">
+                                <span class="text-[#57534E]">
+                                    Kurir: <strong class="text-[#0B1930]">{{ $shopOrder->courier ?? 'Kurir Toko' }}</strong>
+                                </span>
+                                <span class="text-[#57534E]">
+                                    Nomor Resi: <strong class="text-[#0B1930]">{{ $shopOrder->tracking_number }}</strong>
+                                </span>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- Banner Konfirmasi Penerimaan --}}
+                @if ($shopOrder->status === 'shipped')
+                    <div class="p-4 rounded-[12px] bg-[#EAF0F8] border-2 border-[#0B1930] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-[#0B1930]">Paket sedang dalam pengiriman</h3>
+                            <p class="text-xs text-[#57534E] mt-1">
+                                Jika pesanan sudah diterima dengan baik, konfirmasikan penerimaan agar Anda dapat menulis ulasan.
+                            </p>
+                        </div>
+                        <form action="{{ route('orders.receive', $shopOrder) }}" method="POST" class="shrink-0">
+                            @csrf
+                            @method('PATCH')
+                            <x-ui.button type="submit" variant="primary" size="md"
+                                         onclick="return confirm('Konfirmasi bahwa pesanan dari {{ $shopOrder->shop->name }} sudah diterima dengan baik?')">
+                                Pesanan Diterima
+                            </x-ui.button>
+                        </form>
+                    </div>
+                @endif
+
+                {{-- Daftar Item + Form Ulasan & Rating --}}
+                <div class="divide-y divide-[#E7E5E4]">
+                    @foreach ($shopOrder->items as $item)
+                        <div class="py-4 first:pt-0 last:pb-0 space-y-3">
+                            <div class="flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-16 h-14 rounded-[10px] bg-[#E3EAF3] overflow-hidden shrink-0 border border-[#E7E5E4]">
+                                        @if ($item->product?->image)
+                                            <img src="{{ asset('storage/' . $item->product->image) }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover">
+                                        @endif
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold text-[#1F2937] truncate">{{ $item->product_name }}</p>
+                                        @if ($item->variant_label)
+                                            <p class="text-xs text-[#57534E]">Varian: {{ $item->variant_label }}</p>
+                                        @endif
+                                        <p class="text-xs text-[#57534E]">{{ $item->quantity }} x Rp{{ number_format($item->price, 0, ',', '.') }}</p>
+                                    </div>
+                                </div>
+                                <span class="text-sm font-extrabold text-[#0B1930] shrink-0">
+                                    Rp{{ number_format($item->subtotal, 0, ',', '.') }}
+                                </span>
+                            </div>
+
+                            {{-- Form Ulasan & Rating (Muncul setelah selesai/diterima) --}}
+                            @if ($isCompleted)
+                                @if ($item->review)
+                                    <div class="p-3.5 rounded-[12px] bg-[#DCFCE7]/50 border border-[#BBF7D0] space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-extrabold text-[#166534]">Ulasan Anda</span>
+                                            <div class="flex items-center gap-0.5 text-[#0B1930]">
+                                                @for ($s = 1; $s <= 5; $s++)
+                                                    <svg class="w-3.5 h-3.5 {{ $s <= $item->review->rating ? 'text-[#0B1930]' : 'text-[#E7E5E4]' }}" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                                    </svg>
+                                                @endfor
+                                            </div>
+                                        </div>
+                                        @if ($item->review->comment)
+                                            <p class="text-xs text-[#1F2937]">{{ $item->review->comment }}</p>
+                                        @endif
+                                        @if ($item->review->image)
+                                            <img src="{{ asset('storage/' . $item->review->image) }}" alt="Foto ulasan" class="w-16 h-16 object-cover rounded-lg border border-[#E7E5E4]">
+                                        @endif
+                                    </div>
+                                @else
+                                    <form action="{{ route('reviews.store', [$order, $item]) }}"
+                                          method="POST"
+                                          enctype="multipart/form-data"
+                                          x-data="{ stars: 5 }"
+                                          class="p-4 rounded-[12px] bg-[#F5F7FA] border border-[#E7E5E4] space-y-3">
+                                        @csrf
+                                        <input type="hidden" name="rating" :value="stars">
+
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="text-xs font-bold text-[#0B1930]">Beri Rating & Ulasan</span>
+                                            <div class="flex items-center gap-1">
+                                                @for ($s = 1; $s <= 5; $s++)
+                                                    <button type="button"
+                                                            @click="stars = {{ $s }}"
+                                                            aria-label="Pilih {{ $s }} bintang"
+                                                            class="p-1 rounded hover:bg-[#EAF0F8] transition">
+                                                        <svg class="w-5 h-5 transition"
+                                                             :class="stars >= {{ $s }} ? 'text-[#0B1930]' : 'text-[#A8A29E]'"
+                                                             fill="currentColor" viewBox="0 0 20 20">
+                                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                                        </svg>
+                                                    </button>
+                                                @endfor
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                            <input type="text"
+                                                   name="comment"
+                                                   placeholder="Ceritakan kualitas rasa, porsi, dan pengemasan..."
+                                                   class="sm:col-span-7 foodora-input !min-h-[38px] text-xs">
+                                            <input type="file"
+                                                   name="image"
+                                                   accept="image/*"
+                                                   class="sm:col-span-3 text-xs text-[#57534E] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#E3EAF3] file:text-[#0B1930] file:font-semibold">
+                                            <x-ui.button type="submit" variant="primary" size="sm" class="sm:col-span-2 w-full">
+                                                Kirim Ulasan
+                                            </x-ui.button>
+                                        </div>
+                                    </form>
+                                @endif
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- Komplain / Retur dengan Foto --}}
+                @if (!$isCancelled)
+                    <div class="pt-4 border-t border-[#E7E5E4] space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs text-[#57534E]">
+                                Ongkir toko: <strong class="text-[#1F2937]">Rp{{ number_format($shopOrder->shipping_cost, 0, ',', '.') }}</strong>
+                            </span>
+                            <button type="button"
+                                    @click="showComplaintForm = !showComplaintForm"
+                                    class="text-xs font-bold text-[#34547C] hover:text-[#0B1930] hover:underline">
+                                <span x-text="showComplaintForm ? 'Tutup Form Komplain / Retur' : 'Ajukan Komplain atau Retur'"></span>
+                            </button>
+                        </div>
+
+                        @if ($shopOrder->relationLoaded('complaints') && $shopOrder->complaints->isNotEmpty())
+                            <div class="space-y-2">
+                                <p class="text-xs font-bold uppercase tracking-wider text-[#57534E]">Riwayat Komplain / Retur</p>
+                                @foreach ($shopOrder->complaints as $complaint)
+                                    <div class="p-3.5 rounded-[10px] bg-[#F5F7FA] border border-[#E7E5E4] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <x-ui.status-tag tone="neutral">{{ $complaint->type_label }}</x-ui.status-tag>
+                                                <span class="font-bold text-[#1F2937]">{{ $complaint->reason }}</span>
+                                            </div>
+                                            <p class="text-[#57534E]">{{ $complaint->description }}</p>
+                                        </div>
+                                        <div class="flex items-center gap-3 shrink-0">
+                                            @if ($complaint->photo_path)
+                                                <a href="{{ asset('storage/' . $complaint->photo_path) }}" target="_blank" class="font-bold text-[#34547C] hover:underline">
+                                                    Lihat Foto
+                                                </a>
+                                            @endif
+                                            <x-ui.status-tag :tone="$complaint->status === 'resolved' ? 'success' : ($complaint->status === 'rejected' ? 'danger' : 'neutral')">
+                                                {{ $complaint->status_label }}
+                                            </x-ui.status-tag>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <form x-show="showComplaintForm"
+                              x-cloak
+                              action="{{ route('orders.complaints.store', [$order, $shopOrder]) }}"
+                              method="POST"
+                              enctype="multipart/form-data"
+                              class="p-4 rounded-[12px] bg-[#F5F7FA] border border-[#E7E5E4] space-y-3">
+                            @csrf
+                            <h3 class="text-sm font-extrabold text-[#0B1930]">Form Pengajuan Komplain / Retur</h3>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <x-ui.field label="Jenis Pengajuan" name="type">
+                                    <select name="type" required class="foodora-input !min-h-[38px] text-xs">
+                                        <option value="complaint">Komplain Pesanan</option>
+                                        <option value="return">Pengajuan Retur</option>
+                                    </select>
+                                </x-ui.field>
+
+                                <x-ui.field label="Alasan Kendala" name="reason">
+                                    <input type="text" name="reason" required placeholder="Contoh: Pesanan kurang / kemasan rusak" class="foodora-input !min-h-[38px] text-xs">
+                                </x-ui.field>
+                            </div>
+
+                            <x-ui.field label="Deskripsi Lengkap" name="description">
+                                <textarea name="description" rows="3" required placeholder="Jelaskan kronologi kendala yang Anda alami..." class="foodora-input text-xs"></textarea>
+                            </x-ui.field>
+
+                            <x-ui.field label="Unggah Foto Bukti (Opsional, maks 2MB)" name="photo">
+                                <input type="file" name="photo" accept="image/*" class="text-xs text-[#57534E] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#E3EAF3] file:text-[#0B1930] file:font-semibold">
+                            </x-ui.field>
+
+                            <div class="flex justify-end">
+                                <x-ui.button type="submit" variant="primary" size="sm">
+                                    Kirim Pengajuan
+                                </x-ui.button>
+                            </div>
+                        </form>
+                    </div>
+                @endif
+            </x-ui.card>
+        @endforeach
     </div>
 </x-app-layout>
-
-@if ($order->payment_method === 'midtrans' && in_array($order->payment_status, ['unpaid', 'pending'], true))
-    <script>
-        document.addEventListener('DOMContentLoaded', async function () {
-            try {
-                const response = await fetch(@json(route('orders.sync-payment-status', $order)), {
-                    headers: {
-                        'Accept': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error('Pemeriksaan status Midtrans gagal: HTTP ' + response.status);
-                }
-
-                const data = await response.json();
-
-                if (data.payment_status === 'paid') {
-                    window.location.reload();
-                }
-            } catch (error) {
-                console.error('Gagal menyinkronkan status pembayaran:', error);
-            }
-        });
-    </script>
-@endif

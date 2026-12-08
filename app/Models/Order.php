@@ -67,6 +67,10 @@ class Order extends Model
         'total_price',
         'shipping_cost',
         'grand_total',
+        'voucher_id',
+        'voucher_code',
+        'discount_amount',
+        'service_fee',
 
         // Informasi pembayaran
         'payment_method',
@@ -76,14 +80,20 @@ class Order extends Model
         'payment_qr_url',
         'snap_token',
         'payment_status',
+        'payment_expires_at',
+        'stock_restored_at',
     ];
 
     protected $casts = [
         'total_price' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
         'grand_total' => 'decimal:2',
+        'discount_amount' => 'integer',
+        'service_fee' => 'integer',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
+        'payment_expires_at' => 'datetime',
+        'stock_restored_at' => 'datetime',
     ];
 
     /*
@@ -95,6 +105,16 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class, 'voucher_id');
+    }
+
+    public function complaints(): HasMany
+    {
+        return $this->hasMany(OrderComplaint::class, 'order_id');
     }
 
     /*
@@ -203,20 +223,19 @@ class Order extends Model
             return 'Bayar di Tempat (COD)';
         }
 
-        if ($this->payment_method === 'midtrans') {
-            return 'Midtrans Sandbox';
-        }
-
         return match ($this->payment_channel) {
             'dana' => 'DANA',
             'gopay' => 'GoPay',
             'ovo' => 'OVO',
-            'bca' => 'Transfer Bank BCA',
-            'bri' => 'Transfer Bank BRI',
-            'bni' => 'Transfer Bank BNI',
+            'bca' => 'Virtual Account BCA',
+            'bri' => 'Virtual Account BRI',
+            'bni' => 'Virtual Account BNI',
             'qris' => 'QRIS',
+            'credit_card' => 'Kartu Kredit / Debit',
             'bank_transfer' => 'Transfer Bank',
-            default => 'Pembayaran Online',
+            default => $this->payment_method === 'midtrans'
+                ? 'Midtrans Online'
+                : 'Pembayaran Online',
         };
     }
 

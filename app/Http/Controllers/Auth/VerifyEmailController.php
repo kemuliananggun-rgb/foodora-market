@@ -23,6 +23,7 @@ class VerifyEmailController extends Controller
         $request->validate([
             'otp' => [
                 'required',
+                'string',
                 'digits:6',
             ],
         ], [
@@ -33,13 +34,15 @@ class VerifyEmailController extends Controller
                 'Kode OTP harus terdiri dari 6 digit angka.',
         ]);
 
+        $otp = trim((string) $request->input('otp'));
+
         /*
         |--------------------------------------------------------------------------
         | Pemeriksaan Kode OTP
         |--------------------------------------------------------------------------
         */
 
-        $result = DB::transaction(function () use ($request) {
+        $result = DB::transaction(function () use ($request, $otp) {
 
             $user = User::query()
                 ->lockForUpdate()
@@ -66,7 +69,7 @@ class VerifyEmailController extends Controller
             }
 
             if (!Hash::check(
-                (string) $request->input('otp'),
+                $otp,
                 $user->email_otp
             )) {
 
@@ -131,7 +134,7 @@ class VerifyEmailController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Aktivasi Otomatis Toko Seller
+        | Status Persetujuan Toko Seller
         |--------------------------------------------------------------------------
         */
 
@@ -151,7 +154,7 @@ class VerifyEmailController extends Controller
                         );
                 }
 
-                if ($shop->activateAfterEmailVerification()) {
+                if ($shop->is_active) {
 
                     return redirect()
                         ->route('vendor.products.index')
@@ -166,7 +169,9 @@ class VerifyEmailController extends Controller
                 ->route('dashboard')
                 ->with(
                     'status',
-                    'Email berhasil diverifikasi. Silakan lengkapi informasi toko kamu.'
+                    $shop
+                        ? 'Email berhasil diverifikasi. Pengajuan toko kamu menunggu persetujuan Admin.'
+                        : 'Email berhasil diverifikasi. Silakan lengkapi informasi toko kamu.'
                 );
         }
 

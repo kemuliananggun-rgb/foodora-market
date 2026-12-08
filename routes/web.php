@@ -1,10 +1,10 @@
-
 <?php
 
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
@@ -13,7 +13,11 @@ use App\Http\Controllers\ReviewController;
 
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\MarketplaceController;
+use App\Http\Controllers\Admin\OperationController;
 
+use App\Http\Controllers\Vendor\FinanceController as VendorFinanceController;
+use App\Http\Controllers\Vendor\DashboardController as VendorDashboardController;
+use App\Http\Controllers\Vendor\InteractionController as VendorInteractionController;
 use App\Http\Controllers\Vendor\OrderController as VendorOrderController;
 use App\Http\Controllers\Vendor\ProductController as VendorProductController;
 use App\Http\Controllers\Vendor\ShopSettingController;
@@ -164,6 +168,16 @@ Route::middleware('auth')->group(function () {
         'destroy'
     ])->name('cart.remove');
 
+    Route::post('/cart/voucher', [
+        CartController::class,
+        'applyVoucher'
+    ])->name('cart.voucher.apply');
+
+    Route::delete('/cart/voucher', [
+        CartController::class,
+        'removeVoucher'
+    ])->name('cart.voucher.remove');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -208,6 +222,11 @@ Route::middleware('auth')->group(function () {
         'syncPaymentStatus'
     ])->name('orders.sync-payment-status');
 
+    Route::patch('/orders/{order}/payment-method', [
+        CheckoutController::class,
+        'changePaymentMethod'
+    ])->name('orders.change-payment-method');
+
     Route::delete('/orders/{order}/cancel', [
         CheckoutController::class,
         'cancelAbandoned'
@@ -251,6 +270,27 @@ Route::middleware('auth')->group(function () {
         ReviewController::class,
         'store'
     ])->name('reviews.store');
+
+    /*
+    |--------------------------------------------------------------------------
+    | KOMPLAIN DAN RETUR
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/complaints', [
+        ComplaintController::class,
+        'index'
+    ])->name('complaints.index');
+
+    Route::post('/complaints', [
+        ComplaintController::class,
+        'storeFromForm'
+    ])->name('complaints.store-form');
+
+    Route::post('/orders/{order}/shop/{shopOrder}/complaints', [
+        ComplaintController::class,
+        'store'
+    ])->name('orders.complaints.store');
 
 
     /*
@@ -326,6 +366,11 @@ Route::middleware('auth')->group(function () {
             ])->name('shops.deactivate');
 
 
+            Route::get('search', [
+                MarketplaceController::class,
+                'globalSearch'
+            ])->name('search');
+
             /*
             |--------------------------------------------------------------------------
             | KELOLA PENGGUNA
@@ -336,6 +381,16 @@ Route::middleware('auth')->group(function () {
                 MarketplaceController::class,
                 'users'
             ])->name('users.index');
+
+            Route::patch('users/{user}/toggle-block', [
+                MarketplaceController::class,
+                'toggleUserBlock'
+            ])->name('users.toggle-block');
+
+            Route::delete('users/{user}', [
+                MarketplaceController::class,
+                'destroyUser'
+            ])->name('users.destroy');
 
 
             /*
@@ -376,6 +431,11 @@ Route::middleware('auth')->group(function () {
                 'updateCategory'
             ])->name('categories.update');
 
+            Route::delete('categories/{category:id}', [
+                MarketplaceController::class,
+                'destroyCategory'
+            ])->name('categories.destroy');
+
 
             /*
             |--------------------------------------------------------------------------
@@ -405,10 +465,15 @@ Route::middleware('auth')->group(function () {
                 'payments'
             ])->name('payments.index');
 
+            Route::put('payments/gateway', [
+                MarketplaceController::class,
+                'updateGatewaySettings'
+            ])->name('payments.gateway.update');
+
 
             /*
             |--------------------------------------------------------------------------
-            | PANTAU PENGIRIMAN
+            | PANTAU PENGIRIMAN & KURIR
             |--------------------------------------------------------------------------
             */
 
@@ -417,10 +482,113 @@ Route::middleware('auth')->group(function () {
                 'shipments'
             ])->name('shipments.index');
 
+            Route::patch('couriers/{courier}/toggle', [
+                MarketplaceController::class,
+                'toggleCourier'
+            ])->name('couriers.toggle');
+
 
             /*
             |--------------------------------------------------------------------------
-            | LAPORAN TRANSAKSI
+            | KOMISI
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get('commissions', [
+                OperationController::class,
+                'commissions'
+            ])->name('commissions.index');
+
+            Route::put('commissions/default', [
+                OperationController::class,
+                'updateDefaultCommission'
+            ])->name('commissions.default');
+
+            Route::patch('commissions/categories/{category}', [
+                OperationController::class,
+                'updateCategoryCommission'
+            ])->name('commissions.category');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | PENCAIRAN DANA
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get('payouts', [
+                OperationController::class,
+                'payouts'
+            ])->name('payouts.index');
+
+            Route::patch('payouts/{payout}/approve', [
+                OperationController::class,
+                'approvePayout'
+            ])->name('payouts.approve');
+
+            Route::patch('payouts/{payout}/reject', [
+                OperationController::class,
+                'rejectPayout'
+            ])->name('payouts.reject');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | RETUR & PENGADUAN
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get('complaints', [
+                OperationController::class,
+                'complaints'
+            ])->name('complaints.index');
+
+            Route::patch('complaints/{complaint}/refund', [
+                OperationController::class,
+                'refundComplaint'
+            ])->name('complaints.refund');
+
+            Route::patch('complaints/{complaint}/reject', [
+                OperationController::class,
+                'rejectComplaint'
+            ])->name('complaints.reject');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | VOUCHER & FLASH SALE
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get('promotions', [
+                OperationController::class,
+                'promotions'
+            ])->name('promotions.index');
+
+            Route::post('vouchers', [
+                OperationController::class,
+                'storeVoucher'
+            ])->name('vouchers.store');
+
+            Route::patch('vouchers/{voucher}/toggle', [
+                OperationController::class,
+                'toggleVoucher'
+            ])->name('vouchers.toggle');
+
+            Route::post('flash-sales', [
+                OperationController::class,
+                'storeFlashSale'
+            ])->name('flash-sales.store');
+
+            Route::patch('flash-sales/{promotion}/toggle', [
+                OperationController::class,
+                'toggleFlashSale'
+            ])->name('flash-sales.toggle');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | LAPORAN & PENGATURAN
             |--------------------------------------------------------------------------
             */
 
@@ -429,17 +597,15 @@ Route::middleware('auth')->group(function () {
                 'reports'
             ])->name('reports.index');
 
-
-            /*
-            |--------------------------------------------------------------------------
-            | PENGATURAN MARKETPLACE
-            |--------------------------------------------------------------------------
-            */
-
             Route::get('settings', [
                 MarketplaceController::class,
                 'settings'
             ])->name('settings.index');
+
+            Route::put('settings', [
+                MarketplaceController::class,
+                'updateSettings'
+            ])->name('settings.update');
 
 
             /*
@@ -470,6 +636,14 @@ Route::middleware('auth')->group(function () {
         ->name('vendor.')
         ->group(function () {
 
+            Route::get('/', function () {
+                return redirect()->route('vendor.dashboard');
+            })->name('index');
+
+            Route::get('dashboard', [
+                VendorDashboardController::class,
+                'index'
+            ])->name('dashboard');
 
             /*
             |--------------------------------------------------------------------------
@@ -548,9 +722,62 @@ Route::middleware('auth')->group(function () {
 
             /*
             |--------------------------------------------------------------------------
-            | PENGATURAN PEMBAYARAN
+            | SALDO & PENCAIRAN DANA SELLER
             |--------------------------------------------------------------------------
             */
+
+            Route::get('finance', [
+                VendorFinanceController::class,
+                'index'
+            ])->name('finance.index');
+
+            Route::get('finance/payout', function () {
+                return redirect()->route('vendor.finance.index');
+            })->name('finance.payout.redirect');
+
+            Route::post('finance/payout', [
+                VendorFinanceController::class,
+                'requestPayout'
+            ])->name('finance.payout');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | ULASAN & KOMPLAIN SELLER
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get('interactions', [
+                VendorInteractionController::class,
+                'index'
+            ])->name('interactions.index');
+
+            Route::patch('interactions/reviews/{review}/reply', [
+                VendorInteractionController::class,
+                'replyReview'
+            ])->name('interactions.reviews.reply');
+
+            Route::patch('interactions/complaints/{complaint}/respond', [
+                VendorInteractionController::class,
+                'respondComplaint'
+            ])->name('interactions.complaints.respond');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | PENGATURAN TOKO & PEMBAYARAN
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get('settings', [
+                ShopSettingController::class,
+                'edit'
+            ])->name('settings.edit');
+
+            Route::put('settings', [
+                ShopSettingController::class,
+                'update'
+            ])->name('settings.update');
 
             Route::get('payment-settings', [
                 ShopSettingController::class,

@@ -61,6 +61,16 @@ class CategoryAndProductSeeder extends Seeder
                 'slug' => 'makanan-sehat',
                 'icon' => '🥗',
             ],
+            [
+                'name' => 'Sembako',
+                'slug' => 'sembako',
+                'icon' => '🛒',
+            ],
+            [
+                'name' => 'Paket Hemat',
+                'slug' => 'paket-hemat',
+                'icon' => '🍱',
+            ],
         ];
 
         /*

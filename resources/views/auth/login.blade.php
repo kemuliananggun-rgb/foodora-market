@@ -1,303 +1,160 @@
 <x-guest-layout>
-
-    <!-- Header Login -->
-    <div class="mb-7">
-
-        <div class="w-14 h-14 rounded-2xl
-                    bg-navy-50 border border-navy-100
-                    text-navy-900 flex items-center
-                    justify-center mb-5">
-
-            <i data-lucide="log-in"
-               class="w-7 h-7"></i>
-
+    <div x-data="{ role: @js(in_array(old('login_intent'), ['customer', 'vendor'], true) ? old('login_intent') : ''), showPassword: false }">
+        <div class="mb-6">
+            <h1 class="text-2xl font-extrabold tracking-tight text-[#0B1930]">
+                Masuk ke Foodora Market
+            </h1>
+            <p class="text-sm text-[#57534E] mt-1.5">
+                Pilih tujuan masuk Anda dan masukkan kredensial akun.
+            </p>
         </div>
 
-        <div class="inline-flex items-center gap-1.5
-                    text-[10px] font-extrabold uppercase
-                    tracking-[0.16em] text-navy-500 mb-2">
+        <x-auth-session-status class="mb-4" :status="session('status')" />
 
-            <span class="w-1.5 h-1.5 rounded-full
-                         bg-blue-500"></span>
+        <form method="POST" action="{{ route('login') }}" class="space-y-5">
+            @csrf
 
-            Welcome Back
+            <input type="hidden" name="login_intent" :value="role">
 
-        </div>
+            {{-- Pilihan Role (opsional) --}}
+            <div>
+                <span class="block text-xs font-bold text-[#1F2937] mb-2">
+                    Masuk sebagai (opsional)
+                </span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button"
+                            @click="role = (role === 'customer' ? '' : 'customer')"
+                            :class="role === 'customer'
+                                ? 'bg-[#EAF0F8] border-2 border-[#0B1930] text-[#0B1930]'
+                                : 'bg-white border border-[#E7E5E4] text-[#57534E] hover:border-[#34547C]'"
+                            class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] text-xs font-bold transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <circle cx="12" cy="8" r="4"/>
+                            <path stroke-linecap="round" d="M5 20a7 7 0 0114 0"/>
+                        </svg>
+                        <span>Pelanggan</span>
+                    </button>
 
-        <h1 class="text-3xl sm:text-[32px]
-                   font-extrabold tracking-tight
-                   text-navy-900">
-
-            Selamat datang<span class="text-navy-400">.</span>
-
-        </h1>
-
-        <p class="text-sm leading-relaxed
-                  text-slate-500 mt-2">
-
-            Masuk ke akun Foodora untuk menemukan
-            makanan favorit dan menikmati pengalaman
-            kuliner terbaik.
-
-        </p>
-
-    </div>
-
-    <!-- Session Status -->
-    <x-auth-session-status
-        class="mb-4"
-        :status="session('status')"
-    />
-
-    <!-- Form Login -->
-    <form method="POST"
-          action="{{ route('login') }}"
-          class="space-y-5">
-
-        @csrf
-
-        <!-- Email -->
-        <div>
-
-            <label for="email" class="foodora-label">
-
-                Alamat Email
-
-            </label>
-
-            <div class="relative">
-
-                <div class="foodora-input-icon">
-
-                    <i data-lucide="mail"
-                       class="w-[18px] h-[18px]"></i>
-
+                    <button type="button"
+                            @click="role = (role === 'vendor' ? '' : 'vendor')"
+                            :class="role === 'vendor'
+                                ? 'bg-[#EAF0F8] border-2 border-[#0B1930] text-[#0B1930]'
+                                : 'bg-white border border-[#E7E5E4] text-[#57534E] hover:border-[#34547C]'"
+                            class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] text-xs font-bold transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l2-6h14l2 6M4 10v11h16V10M9 21v-7h6v7"/>
+                        </svg>
+                        <span>Seller</span>
+                    </button>
                 </div>
-
-                <input
-                    id="email"
-                    type="email"
-                    name="email"
-                    value="{{ old('email') }}"
-                    required
-                    autofocus
-                    autocomplete="username"
-                    placeholder="nama@email.com"
-                    class="foodora-input
-                           @error('email') foodora-invalid @enderror"
-                >
-
+                <p class="text-[11px] text-[#57534E] mt-2">
+                    Tidak perlu memilih jika Anda admin atau sudah tahu akun Anda. Kami akan mengarahkan Anda sesuai akun.
+                </p>
             </div>
 
-            <x-input-error
-                :messages="$errors->get('email')"
-                class="mt-2"
-            />
-
-        </div>
-
-        <!-- Password -->
-        <div x-data="{ showPassword: false }">
-
-            <div class="flex items-center
-                        justify-between gap-2">
-
-                <label for="password" class="foodora-label">
-
-                    Kata Sandi
-
+            {{-- Email --}}
+            <div>
+                <label for="email" class="foodora-label">
+                    Alamat Email
                 </label>
-
-                @if (Route::has('password.request'))
-
-                    <a href="{{ route('password.request') }}"
-                       class="text-[11px] font-bold
-                              text-navy-600 hover:text-navy-900
-                              hover:underline mb-2">
-
-                        Lupa kata sandi?
-
-                    </a>
-
-                @endif
-
+                <div class="relative">
+                    <div class="foodora-input-icon !left-3.5 pointer-events-none">
+                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <rect x="3" y="5" width="18" height="14" rx="2"/>
+                            <path stroke-linecap="round" d="M3 7l9 6 9-6"/>
+                        </svg>
+                    </div>
+                    <input id="email"
+                           type="email"
+                           name="email"
+                           value="{{ old('email') }}"
+                           required
+                           autofocus
+                           autocomplete="username"
+                           placeholder="nama@email.com"
+                           maxlength="255"
+                           class="foodora-input !pl-11 @error('email') foodora-invalid @enderror">
+                </div>
+                <x-input-error :messages="$errors->get('email')" class="mt-2" />
             </div>
 
-            <div class="relative">
-
-                <div class="foodora-input-icon">
-
-                    <i data-lucide="lock-keyhole"
-                       class="w-[18px] h-[18px]"></i>
-
+            {{-- Kata Sandi --}}
+            <div>
+                <div class="flex items-center justify-between gap-2">
+                    <label for="password" class="foodora-label">
+                        Kata Sandi
+                    </label>
+                    @if (Route::has('password.request'))
+                        <a href="{{ route('password.request') }}"
+                           class="text-xs font-semibold text-[#34547C] hover:text-[#0B1930] hover:underline mb-2">
+                            Lupa kata sandi?
+                        </a>
+                    @endif
                 </div>
 
-                <input
-                    id="password"
-                    :type="showPassword ? 'text' : 'password'"
-                    name="password"
-                    required
-                    autocomplete="current-password"
-                    placeholder="Masukkan kata sandi"
-                    class="foodora-input foodora-password
-                           @error('password') foodora-invalid @enderror"
-                >
+                <div class="relative">
+                    <div class="foodora-input-icon !left-3.5 pointer-events-none">
+                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <rect x="4" y="11" width="16" height="10" rx="2"/>
+                            <path stroke-linecap="round" d="M8 11V7a4 4 0 118 0v4"/>
+                        </svg>
+                    </div>
+                    <input id="password"
+                           :type="showPassword ? 'text' : 'password'"
+                           name="password"
+                           required
+                           autocomplete="current-password"
+                           placeholder="Masukkan kata sandi"
+                           class="foodora-input foodora-password !pl-11 @error('password') foodora-invalid @enderror">
 
-                <!-- Tombol Lihat Password -->
-                <button
-                    type="button"
-                    @click="showPassword = !showPassword"
-                    :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                    :aria-pressed="showPassword"
-                    class="foodora-password-toggle"
-                >
-
-                    <span x-show="!showPassword">
-
-                        <i data-lucide="eye"
-                           class="w-[18px] h-[18px]"></i>
-
-                    </span>
-
-                    <span x-show="showPassword" x-cloak>
-
-                        <i data-lucide="eye-off"
-                           class="w-[18px] h-[18px]"></i>
-
-                    </span>
-
-                </button>
-
+                    <button type="button"
+                            @click="showPassword = !showPassword"
+                            :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            class="foodora-password-toggle">
+                        <svg x-show="!showPassword" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg x-show="showPassword" x-cloak class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58a3 3 0 004.24 4.24M9.88 5.09A10.94 10.94 0 0112 5c6.5 0 10 7 10 7a16.87 16.87 0 01-4.12 5.07M6.61 6.61A16.82 16.82 0 002 12s3.5 7 10 7a10.94 10.94 0 004.12-.81"/>
+                        </svg>
+                    </button>
+                </div>
+                <x-input-error :messages="$errors->get('password')" class="mt-2" />
             </div>
 
-            <x-input-error
-                :messages="$errors->get('password')"
-                class="mt-2"
-            />
-
-        </div>
-
-        <!-- Remember Me -->
-        <div class="flex items-center justify-between">
-
-            <label for="remember_me"
-                   class="inline-flex items-center
-                          gap-2.5 cursor-pointer">
-
-                <input
-                    id="remember_me"
-                    type="checkbox"
-                    name="remember"
-                    class="rounded border-slate-300"
-                    {{ old('remember') ? 'checked' : '' }}
-                >
-
-                <span class="text-xs font-medium text-slate-600">
-
-                    Ingat saya
-
-                </span>
-
-            </label>
-
-        </div>
-
-        <!-- Tombol Login -->
-        <button
-            type="submit"
-            class="foodora-button w-full group"
-        >
-
-            <span>Masuk ke Foodora</span>
-
-            <i data-lucide="arrow-right"
-               class="w-[18px] h-[18px]
-                      transition-transform
-                      group-hover:translate-x-1"></i>
-
-        </button>
-
-    </form>
-
-    <!-- Register -->
-    @if (Route::has('register'))
-
-        <div class="relative my-6">
-
-            <div class="absolute inset-0
-                        flex items-center">
-
-                <div class="w-full border-t
-                            border-slate-200"></div>
-
+            {{-- Remember Me --}}
+            <div class="flex items-center justify-between">
+                <label for="remember_me" class="inline-flex items-center gap-2 cursor-pointer">
+                    <input id="remember_me"
+                           type="checkbox"
+                           name="remember"
+                           class="rounded border-[#A8A29E]"
+                           {{ old('remember') ? 'checked' : '' }}>
+                    <span class="text-xs font-medium text-[#57534E]">Ingat saya</span>
+                </label>
             </div>
 
-            <div class="relative flex justify-center">
+            {{-- Tombol Masuk --}}
+            <button type="submit" class="foodora-button w-full">
+                <span>Masuk</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                </svg>
+            </button>
+        </form>
 
-                <span class="bg-white px-3
-                             text-[11px] text-slate-400">
-
-                    Baru di Foodora?
-
-                </span>
-
+        {{-- Tautan Daftar --}}
+        @if (Route::has('register'))
+            <div class="mt-6 pt-5 border-t border-[#E7E5E4] text-center">
+                <p class="text-xs text-[#57534E] mb-3">
+                    Belum punya akun Foodora Market?
+                </p>
+                <a href="{{ route('register') }}"
+                   class="w-full inline-flex items-center justify-center gap-2 h-[42px] px-4 bg-white border-[1.5px] border-[#0B1930] rounded-[10px] text-sm font-semibold text-[#0B1930] hover:bg-[#EAF0F8] transition">
+                    Daftar Akun Baru
+                </a>
             </div>
-
-        </div>
-
-        <a href="{{ route('register') }}"
-           class="w-full inline-flex items-center
-                  justify-center gap-2 py-3.5 px-4
-                  border border-navy-200
-                  rounded-xl text-sm font-bold
-                  text-navy-800 bg-white
-                  hover:bg-navy-50
-                  hover:border-navy-400
-                  transition">
-
-            <i data-lucide="user-plus"
-               class="w-[18px] h-[18px]"></i>
-
-            Buat Akun Baru
-
-        </a>
-
-    @endif
-
-    <!-- Informasi Keamanan -->
-    <div class="mt-6 p-3.5 rounded-xl
-                bg-navy-50/70 border border-navy-100
-                flex items-start gap-3">
-
-        <div class="w-8 h-8 rounded-lg bg-white
-                    border border-navy-100
-                    text-navy-600 flex items-center
-                    justify-center shrink-0">
-
-            <i data-lucide="shield-check"
-               class="w-4 h-4"></i>
-
-        </div>
-
-        <div>
-
-            <p class="text-[11px] font-extrabold
-                      text-navy-800">
-
-                Jaga keamanan akunmu
-
-            </p>
-
-            <p class="text-[10px] text-slate-500
-                      leading-relaxed mt-1">
-
-                Jangan bagikan kata sandi akun Foodora
-                kepada siapa pun.
-
-            </p>
-
-        </div>
-
+        @endif
     </div>
-
 </x-guest-layout>

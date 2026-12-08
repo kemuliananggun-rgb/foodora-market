@@ -27,15 +27,15 @@
 <style>
 
     .fd-chat {
-        --navy: #0f1d35;
-        --navy-light: #1e3557;
-        --blue: #2563eb;
-        --blue-dark: #1d4ed8;
-        --muted: #718096;
-        --border: #e2e8f0;
-        --background: #f4f7fc;
+        --navy: #0B1930;
+        --navy-light: #34547C;
+        --blue: #34547C;
+        --blue-dark: #0B1930;
+        --muted: #57534E;
+        --border: #E7E5E4;
+        --background: #F5F7FA;
 
-        color: var(--navy);
+        color: #1F2937;
         font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
@@ -48,9 +48,9 @@
     }
 
     .fd-container {
-        max-width: 1320px;
+        max-width: 1200px;
         margin: auto;
-        padding: 25px 24px 100px;
+        padding: 24px 16px 80px;
     }
 
     .fd-page-header {
@@ -107,10 +107,9 @@
         grid-template-columns: 330px minmax(0, 1fr);
         height: 650px;
         background: white;
-        border: 1px solid var(--border);
-        border-radius: 24px;
+        border: 1px solid #E7E5E4;
+        border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 10px 35px rgba(15, 29, 53, .06);
     }
 
     .fd-sidebar {

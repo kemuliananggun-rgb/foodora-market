@@ -166,6 +166,12 @@
                     Kode OTP berhasil dikirim.
                     Silakan periksa kotak masuk email kamu.
 
+                    @if (config('mail.default') === 'log')
+                        <br>
+                        Mode lokal: kode OTP tercatat di
+                        <code>storage/logs/laravel.log</code>.
+                    @endif
+
                 </div>
 
             @endif
@@ -211,7 +217,7 @@
                                class="otp-input"
                                inputmode="numeric"
                                pattern="[0-9]*"
-                               maxlength="{{ $i === 0 ? 6 : 1 }}"
+                               maxlength="1"
                                autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
                                aria-label="Digit OTP {{ $i + 1 }}">
 
@@ -329,7 +335,7 @@
         function updateOTP() {
 
             otpValue.value = inputs
-                .map(input => input.value)
+                .map(input => input.value.replace(/\D/g, '').slice(0, 1))
                 .join('');
 
             otpError.classList.add('hidden');
@@ -337,25 +343,37 @@
 
         function fillOTP(value, startIndex = 0) {
 
-            const digits = value
+            const firstIndex = Math.max(
+                0,
+                Math.min(startIndex, inputs.length - 1)
+            );
+
+            const digits = String(value)
                 .replace(/\D/g, '')
-                .slice(0, 6 - startIndex)
+                .slice(0, inputs.length - firstIndex)
                 .split('');
+
+            for (let index = firstIndex; index < inputs.length; index++) {
+
+                inputs[index].value = '';
+
+            }
 
             digits.forEach((digit, index) => {
 
-                inputs[startIndex + index].value = digit;
+                inputs[firstIndex + index].value = digit;
 
             });
 
+            updateOTP();
+
             const nextIndex = Math.min(
-                startIndex + digits.length,
+                firstIndex + digits.length,
                 inputs.length - 1
             );
 
             inputs[nextIndex].focus();
 
-            updateOTP();
         }
 
         inputs.forEach((input, index) => {
@@ -428,12 +446,17 @@
                     .getData('text')
                     .replace(/\D/g, '');
 
-                if (pasted.length === 6) {
+                if (!pasted) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (pasted.length >= inputs.length) {
 
                     fillOTP(pasted, 0);
 
                 } else {
-
                     fillOTP(pasted, index);
                 }
 
