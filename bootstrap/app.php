@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         /*
         |--------------------------------------------------------------------------
-        | TRUST PROXIES - NGROK HTTPS
+        | TRUST PROXIES - RAILWAY HTTPS
         |--------------------------------------------------------------------------
         */
 

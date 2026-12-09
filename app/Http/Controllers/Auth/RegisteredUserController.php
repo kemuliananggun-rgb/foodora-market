@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -207,6 +208,14 @@ class RegisteredUserController extends Controller
         */
 
         $user = DB::transaction(function () use ($validated) {
+            $guard = config('auth.defaults.guard');
+            $roles = [
+                Role::findOrCreate('customer', $guard),
+            ];
+
+            if ($validated['account_type'] === 'vendor') {
+                $roles[] = Role::findOrCreate('vendor', $guard);
+            }
 
             $newUser = User::create([
                 'name' => $validated['name'],
@@ -218,10 +227,7 @@ class RegisteredUserController extends Controller
 
             if ($validated['account_type'] === 'vendor') {
 
-                $newUser->assignRole([
-                    'customer',
-                    'vendor',
-                ]);
+                $newUser->assignRole($roles);
 
                 $shopSlug = Str::slug(
                     $validated['shop_name']
@@ -247,7 +253,7 @@ class RegisteredUserController extends Controller
 
             } else {
 
-                $newUser->assignRole('customer');
+                $newUser->assignRole($roles);
             }
 
             return $newUser;
@@ -282,6 +288,7 @@ class RegisteredUserController extends Controller
                 'smtp_port' => config('mail.mailers.smtp.port'),
                 'exception_class' => get_class($exception),
                 'exception_code' => $exception->getCode(),
+                'exception_message' => $exception->getMessage(),
             ]);
 
             return redirect()

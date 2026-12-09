@@ -66,6 +66,7 @@ class EmailVerificationNotificationController extends Controller
                 'smtp_port' => config('mail.mailers.smtp.port'),
                 'exception_class' => get_class($exception),
                 'exception_code' => $exception->getCode(),
+                'exception_message' => $exception->getMessage(),
             ]);
 
             return back()->with(
