@@ -61,9 +61,7 @@ class EmailVerificationNotificationController extends Controller
 
             Log::error('Pengiriman ulang email OTP gagal.', [
                 'user_id' => $user->id,
-                'mailer' => config('mail.default'),
-                'smtp_host' => config('mail.mailers.smtp.host'),
-                'smtp_port' => config('mail.mailers.smtp.port'),
+                'mailer' => 'otp',
                 'exception_class' => get_class($exception),
                 'exception_code' => $exception->getCode(),
                 'exception_message' => $exception->getMessage(),
@@ -71,7 +69,7 @@ class EmailVerificationNotificationController extends Controller
 
             return back()->with(
                 'error',
-                'Email OTP gagal dikirim melalui SMTP Gmail. Periksa MAIL_HOST, MAIL_PORT, MAIL_ENCRYPTION, MAIL_USERNAME, dan Gmail App Password di MAIL_PASSWORD, lalu coba lagi.'
+                'Email OTP gagal dikirim melalui Brevo. Pastikan BREVO_API_KEY valid dan alamat pengirim telah diverifikasi di Brevo, lalu coba lagi.'
             );
         }
     }

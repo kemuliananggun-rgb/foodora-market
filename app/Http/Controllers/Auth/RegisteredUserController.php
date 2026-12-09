@@ -283,9 +283,7 @@ class RegisteredUserController extends Controller
 
             Log::error('Pengiriman email OTP setelah registrasi gagal.', [
                 'user_id' => $user->id,
-                'mailer' => config('mail.default'),
-                'smtp_host' => config('mail.mailers.smtp.host'),
-                'smtp_port' => config('mail.mailers.smtp.port'),
+                'mailer' => 'otp',
                 'exception_class' => get_class($exception),
                 'exception_code' => $exception->getCode(),
                 'exception_message' => $exception->getMessage(),
@@ -295,7 +293,7 @@ class RegisteredUserController extends Controller
                 ->route('verification.notice')
                 ->with(
                     'error',
-                    'Akun berhasil dibuat, tetapi email OTP gagal dikirim melalui SMTP Gmail. Pastikan konfigurasi SMTP dan Gmail App Password benar, lalu kirim ulang kode OTP.'
+                    'Akun berhasil dibuat, tetapi email OTP gagal dikirim melalui Brevo. Pastikan BREVO_API_KEY valid dan alamat pengirim telah diverifikasi di Brevo, lalu kirim ulang kode OTP.'
                 );
         }
 

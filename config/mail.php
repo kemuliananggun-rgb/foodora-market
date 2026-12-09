@@ -70,6 +70,12 @@ return [
             'transport' => 'resend',
         ],
 
+        'otp' => [
+            'transport' => 'brevo',
+            'api_key' => env('BREVO_API_KEY'),
+            'timeout' => env('BREVO_TIMEOUT', 10),
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
