@@ -67,11 +67,9 @@ class EmailVerificationNotificationController extends Controller
                 'exception_message' => $exception->getMessage(),
             ]);
 
-            $reason = $exception->getMessage();
-
             return back()->with(
                 'error',
-                'Email OTP gagal dikirim melalui Brevo: ' . $reason
+                'Gagal mengirim email OTP: ' . $exception->getMessage()
             );
         }
     }
