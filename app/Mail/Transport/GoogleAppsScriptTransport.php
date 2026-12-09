@@ -40,9 +40,9 @@ class GoogleAppsScriptTransport extends AbstractTransport
             );
         }
 
-        if (trim($this->webhookUrl) === '') {
+        if (parse_url($this->webhookUrl, PHP_URL_SCHEME) !== 'https') {
             throw new TransportException(
-                'GMAIL_WEBHOOK_URL is not configured. Set it in the environment variables.'
+                'GMAIL_WEBHOOK_URL must be an HTTPS URL.'
             );
         }
 
@@ -68,22 +68,21 @@ class GoogleAppsScriptTransport extends AbstractTransport
         try {
             $response = Http::timeout($this->timeout)
                 ->post($this->webhookUrl, $payload);
-        } catch (ConnectionException $e) {
-            throw new TransportException(
-                'Could not reach the Gmail webhook: ' . $e->getMessage(),
-                0,
-                $e
-            );
+        } catch (ConnectionException) {
+            throw new TransportException('Could not reach the Gmail webhook.');
         }
 
         if (!$response->successful()) {
             throw new TransportException(
                 sprintf(
-                    'Gmail webhook returned HTTP %d: %s',
-                    $response->status(),
-                    mb_substr(trim((string) $response->body()), 0, 300)
+                    'Gmail webhook returned HTTP %d.',
+                    $response->status()
                 )
             );
+        }
+
+        if ($response->json('status') !== 'success') {
+            throw new TransportException('The Gmail webhook did not confirm that the email was sent.');
         }
     }
 

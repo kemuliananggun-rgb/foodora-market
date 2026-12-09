@@ -69,7 +69,7 @@ return [
         'gas' => [
             'transport'   => 'google-apps-script',
             'webhook_url' => env('GMAIL_WEBHOOK_URL'),
-            'from_name'   => env('MAIL_FROM_NAME', env('APP_NAME', 'Foodora Market')),
+            'from_name'   => 'Foodora Market',
             'timeout'     => env('MAIL_TIMEOUT', 15),
         ],
 
