@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -60,7 +61,7 @@ class RegistrationTest extends TestCase
     {
         Mail::shouldReceive('send')
             ->once()
-            ->andThrow(new \RuntimeException('SMTP unavailable'));
+            ->andThrow(new TransportException('SMTP connection timed out'));
 
         $response = $this->post('/register', [
             'account_type' => 'customer',
@@ -74,5 +75,9 @@ class RegistrationTest extends TestCase
         $response
             ->assertRedirect(route('verification.notice', absolute: false))
             ->assertSessionHas('error');
+
+        $user = User::where('email', 'mail-failure@example.com')->firstOrFail();
+        $this->assertNull($user->email_otp);
+        $this->assertNull($user->email_otp_sent_at);
     }
 }
