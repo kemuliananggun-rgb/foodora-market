@@ -114,7 +114,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
         try {
 
-            Mail::mailer('smtp')->send(
+            Mail::mailer('gas')->send(
                 'emails.verification-otp',
                 [
                     'name' => $payload['name'],
