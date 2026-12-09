@@ -70,16 +70,6 @@ return [
             'transport' => 'resend',
         ],
 
-        'otp' => [
-            'transport' => 'brevo',
-            'api_key' => env('BREVO_API_KEY'),
-            'timeout' => env('BREVO_TIMEOUT', 10),
-            // Override sender to match the verified Brevo sender address.
-            // Set BREVO_SENDER_EMAIL in Railway environment variables.
-            'sender_email' => env('BREVO_SENDER_EMAIL'),
-            'sender_name' => env('BREVO_SENDER_NAME', env('APP_NAME', 'Foodora Market')),
-        ],
-
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
