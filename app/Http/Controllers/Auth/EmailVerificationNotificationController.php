@@ -67,9 +67,11 @@ class EmailVerificationNotificationController extends Controller
                 'exception_message' => $exception->getMessage(),
             ]);
 
+            $reason = $exception->getMessage();
+
             return back()->with(
                 'error',
-                'Email OTP gagal dikirim melalui Brevo. Pastikan BREVO_API_KEY valid dan alamat pengirim telah diverifikasi di Brevo, lalu coba lagi.'
+                'Email OTP gagal dikirim melalui Brevo: ' . $reason
             );
         }
     }

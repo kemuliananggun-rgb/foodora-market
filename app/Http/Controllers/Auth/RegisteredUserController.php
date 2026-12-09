@@ -293,7 +293,7 @@ class RegisteredUserController extends Controller
                 ->route('verification.notice')
                 ->with(
                     'error',
-                    'Akun berhasil dibuat, tetapi email OTP gagal dikirim melalui Brevo. Pastikan BREVO_API_KEY valid dan alamat pengirim telah diverifikasi di Brevo, lalu kirim ulang kode OTP.'
+                    'Akun berhasil dibuat, tetapi email OTP gagal dikirim melalui Brevo: ' . $exception->getMessage()
                 );
         }
 

@@ -25,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
         Mail::extend('brevo', function (array $config) {
             return new BrevoApiTransport(
                 $config['api_key'] ?? '',
-                (int) ($config['timeout'] ?? 10)
+                (int) ($config['timeout'] ?? 10),
+                $config['sender_email'] ?? null,
+                $config['sender_name'] ?? null,
             );
         });
 
